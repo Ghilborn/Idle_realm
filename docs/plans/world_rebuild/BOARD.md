@@ -129,12 +129,12 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
 | [+] | S4-01 | The tree maker grows up | L | S3-35 | - | LEFT: far versions of a tree (levels 2 and 3; every tree has one level today: part of the speed work) and autumn colours. The tool is tools/world3d/pieces/trees_town.py, not tree_maker.py |
-| [~+] | S4-02 | The trees of the realm | L | S4-01 | helper-woods | LEFT: a felled tree leaves no stump and does not tip over; young, old and autumn looks of each kind. In: oak, birch, pine, willow, the giant oak, ferns, brambles, hazels, stumps and trunks of the wood |
+| [~+] | S4-02 | The trees of the realm | L | S4-01 | helper-woods | LEFT: young, old and autumn looks of each kind |
 | [x] | S4-03 | Woods by the thousand | L | S4-02 | coordinator | done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at  |
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
 | [+] | S4-05 | The forest floor **ready** | M | S4-03 | - | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
 | [!+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes') |
-| [!+] | S4-07 | Water | L | S3-35 | helper-rocks | LEFT: the hill beside the rock of a fall ends in the open air: three tries, none good (handover/2027-01-01/parked/README.md). In: ponds, sea, rivers with falls, springs, great rivers with a current and their mouths (crossed at shallows only), the wake of the hero, gravel edges. --brooks=0, --mouths=0 = off |
+| [!+] | S4-07 | Water | L | S3-35 | helper-rocks | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
 | [+] | S4-10 | Light and life in the wild **ready** | M | S4-03, S4-04 | - | LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off) |
@@ -156,11 +156,11 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [~] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | helper-desert | claimed by helper-desert |
 | [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
-| [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-32, S5-34 | helper-desert | LEFT: ASK FIRST: gabled like the trial, or flat roofs and domes? Desert towns get clay and sandstone back, on the baked houses ("Yes bring them back [...] using the existing baked versions", 31 December): one home and one shop to the owner first, steps and a tried patch in handover/2027-01-01/parked/README.md; then all houses, the covered market (S5-32) and the owner's yes to a whole desert city and village. --desertcity=0 = off |
+| [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-32, S5-34 | helper-desert | LEFT: the houses: version 2 (approved desert look outside, baked rooms inside) waits for the owner |
 | [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
 | [!+] | S5-07 | Mountains | XL | S4-14, S4-08 | helper-rocks | LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: "No snow"). In: mountains, entrances of caves and mines, springs out of mountains |
 | [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |
-| [!+] | S5-09 | Sailing and fishing | M | S5-08 | helper-travel | LEFT: the boat the hero takes out is not drawn in 3D; its wake, oars and lantern; line and float are drawn flat |
+| [!+] | S5-09 | Sailing and fishing | M | S5-08 | helper-travel | LEFT: the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows |
 | [x] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
 | [x] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | coordinator | approved by the owner: "Yes, bring it in" |
 | [x] | S5-12 | Crypts and tombs | L | S5-10 | handover | done, commit ea89dcb5: In world3d since 28 December; rooms approved 29 December ("Yes: Crypt rooms"), the 19 o |

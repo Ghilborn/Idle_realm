@@ -3274,12 +3274,16 @@
    [
     "2027-01-02 01:54",
     "Tree ages and autumn v1 shown, waits for the owner. Next: S4-05 light patches."
+   ],
+   [
+    "2027-01-02 02:13",
+    "a part is approved and in, commit 7acee3ea: \"Approve felled trees; Mushroom trees are not choppable. The rest look good. Also have stump fade out; Approved\". LEFT: young, old and autumn looks of each kind"
    ]
   ],
   "part": {
-   "commit": "6cef2249",
-   "words": "Approved: 1. Dense wood",
-   "left": "a felled tree leaves no stump and does not tip over; young, old and autumn looks of each kind. In: oak, birch, pine, willow, the giant oak, ferns, brambles, hazels, stumps and trunks of the wood"
+   "commit": "7acee3ea",
+   "words": "Approve felled trees; Mushroom trees are not choppable. The rest look good. Also have stump fade out; Approved",
+   "left": "young, old and autumn looks of each kind"
   }
  },
  "S4-03": {
@@ -3392,12 +3396,16 @@
    [
     "2027-01-01 23:20",
     "BLOCKED: the hill beside a fall: versions 4 and 5 shown to the owner on 1 January, waits for the word on one of them or on a version 6; patches, numbers and tests in the project folder world3d/parked/S4-07"
+   ],
+   [
+    "2027-01-02 02:13",
+    "a part is approved and in, commit d50334f8: \"Waterfalls approved\". LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end"
    ]
   ],
   "part": {
-   "commit": "fbeae279",
-   "words": "1 approved. (the mouths of the great rivers, version 4)",
-   "left": "the hill beside the rock of a fall ends in the open air: three tries, none good (handover/2027-01-01/parked/README.md). In: ponds, sea, rivers with falls, springs, great rivers with a current and their mouths (crossed at shallows only), the wake of the hero, gravel edges. --brooks=0, --mouths=0 = off"
+   "commit": "d50334f8",
+   "words": "Waterfalls approved",
+   "left": "its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end"
   }
  },
  "S4-08": {
@@ -3642,12 +3650,16 @@
    [
     "2027-01-02 01:57",
     "line and float in 3D: sample v1 waits for the owner; parked/S5-09-line (after the boat)"
+   ],
+   [
+    "2027-01-02 02:13",
+    "a part is approved and in, commit 10284e70: \"Approve the boat\". LEFT: the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows"
    ]
   ],
   "part": {
-   "commit": "16410a7b",
-   "words": "Fishing: Yes",
-   "left": "the boat the hero takes out is not drawn in 3D; its wake, oars and lantern; line and float are drawn flat"
+   "commit": "10284e70",
+   "words": "Approve the boat",
+   "left": "the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows"
   }
  },
  "S5-10": {
@@ -4009,12 +4021,16 @@
    [
     "2027-01-02 01:03",
     "Version 2 parked: the approved desert house as a shell round the finished house, baked rooms untouched (54 of 61 buildings), castle rehued to sandstone. Patch, test and README in parked/S5-36; waits for the owner."
+   ],
+   [
+    "2027-01-02 02:13",
+    "a part is approved and in, commit 4fdef25e: \"yes on making castle sandstone. It can just be rehued like the walls\". LEFT: the houses: version 2 (approved desert look outside, baked rooms inside) waits for the owner"
    ]
   ],
   "part": {
-   "commit": "2f08c99",
-   "words": "Yes (27 December: the desert look for all desert cities)",
-   "left": "ASK FIRST: gabled like the trial, or flat roofs and domes? Desert towns get clay and sandstone back, on the baked houses (\"Yes bring them back [...] using the existing baked versions\", 31 December): one home and one shop to the owner first, steps and a tried patch in handover/2027-01-01/parked/README.md; then all houses, the covered market (S5-32) and the owner's yes to a whole desert city and village. --desertcity=0 = off"
+   "commit": "4fdef25e",
+   "words": "yes on making castle sandstone. It can just be rehued like the walls",
+   "left": "the houses: version 2 (approved desert look outside, baked rooms inside) waits for the owner"
   }
  },
  "S6-001": {

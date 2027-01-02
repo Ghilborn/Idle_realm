@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**226 of 259 done.** Of the other 33, 14 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 11.
+**227 of 259 done.** Of the other 32, 13 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 11.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -142,7 +142,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
-## Stage 5 (15 of 38 done, 9 more in part)
+## Stage 5 (16 of 38 done, 8 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -174,13 +174,13 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [+] | S5-20 | The first three homes | L | S5-19, S5-18 | - | LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them |
 | [+] | S5-21 | Villa, tower and keep | XL | S5-20 | - | LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them |
 | [x] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | approved by the owner: "Approved: 1. Flamestrike, 2. Fireball, 3. Blink, 4. Frost Wave, 5. Glow. No: none (31  |
-| [~+] | S5-23 | The hero's own light and traces | M | S4-14 | coordinator-night | LEFT: leaves kicked up |
+| [x] | S5-23 | The hero's own light and traces | M | S4-14 | coordinator-night | done, commit ff768aa2: Nothing is left: the owner refused kicked-up leaves, level-up light, ghost look and shi |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
 | [+] | S5-26 | Older phones and the size of the game | L | S4-14 | - | LEFT: at the very end: simpler shadows of houses and opened buildings ("Yes do this", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles |
 | [ ] | S5-37 | Fish in every water (owner approves) | XL | S5-08, S5-09 | - |  |
 | [~] | S5-38 | Calm animals to hunt (owner approves) | XL | S5-10 | helper-wildlife | claimed by helper-wildlife |
-| [ ] | S5-39 | A new show for a rare find (owner approves) | M | S5-23 | - |  |
+| [ ] | S5-39 | A new show for a rare find (owner approves) **ready** | M | S5-23 | - |  |
 | [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10, S5-37, S5-38, S5-39 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |

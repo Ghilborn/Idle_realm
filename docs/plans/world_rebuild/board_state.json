@@ -3976,7 +3976,7 @@
   }
  },
  "S5-23": {
-  "state": "claimed",
+  "state": "done",
   "by": "coordinator-night",
   "since": "2027-01-02 06:09",
   "log": [
@@ -3991,6 +3991,10 @@
    [
     "2027-01-02 06:09",
     "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
+   ],
+   [
+    "2027-01-02 06:09",
+    "done, commit ff768aa2: Nothing is left: the owner refused kicked-up leaves, level-up light, ghost look and shining finds (1 and 2 January); prints, dust and wet feet are in since 780212f. whole suite 650 of 650 on f91a08bd with it in, pictures seen by the owner"
    ]
   ],
   "part": {

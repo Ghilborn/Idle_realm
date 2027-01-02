@@ -3392,12 +3392,16 @@
    [
     "2027-01-01 23:20",
     "BLOCKED: the hill beside a fall: versions 4 and 5 shown to the owner on 1 January, waits for the word on one of them or on a version 6; patches, numbers and tests in the project folder world3d/parked/S4-07"
+   ],
+   [
+    "2027-01-02 02:13",
+    "a part is approved and in, commit d50334f8: \"Waterfalls approved\". LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end"
    ]
   ],
   "part": {
-   "commit": "fbeae279",
-   "words": "1 approved. (the mouths of the great rivers, version 4)",
-   "left": "the hill beside the rock of a fall ends in the open air: three tries, none good (handover/2027-01-01/parked/README.md). In: ponds, sea, rivers with falls, springs, great rivers with a current and their mouths (crossed at shallows only), the wake of the hero, gravel edges. --brooks=0, --mouths=0 = off"
+   "commit": "d50334f8",
+   "words": "Waterfalls approved",
+   "left": "its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end"
   }
  },
  "S4-08": {

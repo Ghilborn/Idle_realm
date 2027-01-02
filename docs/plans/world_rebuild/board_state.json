@@ -3352,12 +3352,16 @@
    [
     "2027-01-02 03:29",
     "BLOCKED: Light patches v1 approved; waits for the coordinator to merge parked/S4-05 (on top of tree_ages_v1). The ore part belongs to helper-rocks."
+   ],
+   [
+    "2027-01-02 04:34",
+    "a part is approved and in, commit ee595df5: \"Light: like this\". LEFT: see the task"
    ]
   ],
   "part": {
-   "commit": "6cef2249",
-   "words": "Approved: 1. Dense wood",
-   "left": "boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles"
+   "commit": "ee595df5",
+   "words": "Light: like this",
+   "left": "see the task"
   }
  },
  "S4-06": {

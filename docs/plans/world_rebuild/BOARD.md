@@ -132,7 +132,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [!+] | S4-02 | The trees of the realm | L | S4-01 | helper-woods | LEFT: light patches and day life belong to S4-05 |
 | [x] | S4-03 | Woods by the thousand | L | S4-02 | coordinator | done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at  |
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
-| [!+] | S4-05 | The forest floor | M | S4-03 | helper-woods | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
+| [!+] | S4-05 | The forest floor | M | S4-03 | helper-woods | LEFT: see the task |
 | [!+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: see the task |
 | [!+] | S4-07 | Water | L | S3-35 | helper-rocks | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |

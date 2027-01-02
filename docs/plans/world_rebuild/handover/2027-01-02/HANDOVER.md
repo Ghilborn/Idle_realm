@@ -34,6 +34,7 @@ Players still see the old view; the 3D view is a setting that is off (`view3d`),
 | The hero's boat; line and float in 3D, a new cast after each catch | S5-09 | `--boat3d=0 --fishing3d=0` |
 | Hollows where rock was mined | S5-07 | |
 | Bigger yard wagon | S3-11 | |
+| Living fish in rivers, streams, ponds, lakes, swamps and oases, at most 6 in view; new pictures of the 20 caught kinds (`fish_layer.gd`) | S5-37 | `--fish3d=0` |
 
 ## 3. Open
 
@@ -49,7 +50,7 @@ Each lies packed in the project folder `world3d/parked/`, with a README, and com
 | Broken cart and bubbling sludge of the swamp cave, version 2 | S5-02 | `parked/S5-02/S5-02_v2.patch`; then S5-02 is done and S5-03 can start |
 | Desert taverns without timber beams | S5-36 | then only the last look at a whole desert city and village |
 | Moving sand, dust devils, sandstorm | S5-04 | |
-| The sea fish (S5-37): not made yet; river, lake, swamp and oasis fish are approved (1 January, 23:59) and go in with at most 6 in view | S5-37 | then the shores and the sea |
+| The sea fish (S5-37): not made yet; all other waters are in | S5-37 | then the shores and the sea |
 | Calm animals: deer, moose, goats, wild turkeys, ducks, vultures | S5-38 | `parked/S5-38` |
 
 ### Free to start, one sample first

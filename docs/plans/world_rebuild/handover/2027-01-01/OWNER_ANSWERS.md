@@ -88,3 +88,5 @@ Said on 25 and 26 December. They still hold.
 | 20:29 | "Skip birds and deer." | Replaced at 20:35, see below |
 | 20:31 | "What are found things, also leave out level up, and the ghost look." (S5-23) | No light when he gains a level, no ghost look |
 | 20:35 | "Yes leave it out, but let's rework the rare item find animation. Also include tasks for ocean which is to remodel all fish better and add fish to rivers, streams, swamps, ponds lakes and ocean shorelines, and oasis and any other water I missed. You can add back in the deer and bird's, and also add moose for swamps and oryx for desert. These are huntable, non aggressive animals." | Things on the ground do not shine, for good. New tasks S5-37 fish, S5-38 calm animals, S5-39 rare find |
+| 20:38 | "Do wild turkeys for meadows, duck as suggested in swamps and vultures in deserts." | The birds of S5-38 |
+| 20:39 | "Actually do goats in desert not oryx" | Goats in the desert, no oryx (S5-38) |

@@ -823,16 +823,16 @@ owns: `scripts/world3d/game_animals.gd`, `assets/world3d/animals/*`, `data/monst
 size: XL
 gate: owner
 
-**The owner, 1 January 2027 (local time), word for word:** first "Skip birds and deer.", then, which replaces it: "You can add back in the deer and bird's, and also add moose for swamps and oryx for desert. These are huntable, non aggressive animals."
+**The owner, 1 January 2027 (local time), word for word:** first "Skip birds and deer.", then, which replaces it: "You can add back in the deer and bird's, and also add moose for swamps and oryx for desert. These are huntable, non aggressive animals." Then, which settles the kinds: "Do wild turkeys for meadows, duck as suggested in swamps and vultures in deserts." and "Actually do goats in desert not oryx".
 
-**Goal** Deer, birds, moose in the swamps and oryx in the desert, in 3D. They can be hunted, flee, and never attack.
+**Goal** Deer; moose and ducks in the swamps; wild turkeys in the meadows; goats and vultures in the desert; all in 3D. They can be hunted, flee, and never attack.
 
-**Read first** `data/monsters.json` (`deer` and `moose` are there as timid animals with flat pictures; oryx and birds are new), the rule in `CLAUDE.md` that timid animals are hunted with a bow only, the horse (`scripts/hero/horse_3d.gd`) as the way a rigged animal is done here.
+**Read first** `data/monsters.json` (`deer` and `moose` are there as timid animals with flat pictures; goats, turkeys, ducks and vultures are new). No oryx, the rule in `CLAUDE.md` that timid animals are hunted with a bow only, the horse (`scripts/hero/horse_3d.gd`) as the way a rigged animal is done here.
 
 **Steps**
 1. One sample first: the deer, standing, grazing and running, as a short loop at the game's speed.
-2. Then moose (swamps), oryx (desert) and birds (on the ground, they fly up when somebody comes near).
-3. Oryx and birds get rows of their own in the game's data: where they live, what they give, how far they see. Put the numbers to the owner.
+2. Then moose and ducks (swamps), goats and vultures (desert), wild turkeys (meadows). The birds stand on the ground or swim and fly up when somebody comes near.
+3. The new kinds get rows of their own in the game's data: where they live, what they give, how far they see. Put the numbers to the owner.
 
 **Checks**
 - The owner's yes to each animal. Tests: none of them ever attacks; each is found in its country; the hunt works to the end.

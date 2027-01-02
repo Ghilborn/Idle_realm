@@ -20,6 +20,7 @@ var _clock := 0.0
 var _wait := 0.0
 var _rng := RandomNumberGenerator.new()
 var _plants: Plants3D
+var day: WildDay  # null: switched off
 var _keeper: LampKeeper
 var _houses: SetLayer
 var flock := ""  # what the birds do: "" nowhere, "come", "sit", "go"
@@ -41,6 +42,10 @@ func setup(the_view: World3DView) -> void:
 	_moths = _swarm(int(cfg().moths.lamps) * int(cfg().moths.each), _quad(), "fx_points", {"way": 3, "room": Vector3(0.34, 0.34, 0.34), "dot_size": 0.055, "tone": Color(0.95, 0.80, 0.55)})
 	_birds = _swarm(int(cfg().birds.most), bird(), "fx_birds", {})
 	_shades = _swarm(int(cfg().birds.most), _quad(), "fx_birds_shade", {})
+	if WildDay.wanted():
+		day = WildDay.new()
+		add_child(day)
+		day.setup(the_view)
 	for i in int(cfg().birds.most):  # (the same dice: they go where their birds go)
 		_shades.multimesh.set_instance_custom_data(i, _birds.multimesh.get_instance_custom_data(i))
 
@@ -76,6 +81,8 @@ func _swarm(n: int, mesh: Mesh, shader: String, about: Dictionary) -> MultiMeshI
 
 func shift(_by: Vector3) -> void:
 	_wait = 0.0  # (all places are set anew)
+	if day != null:
+		day.shift(_by)
 
 
 func step(delta: float) -> void:
@@ -89,6 +96,8 @@ func step(delta: float) -> void:
 		_choose_leaves(at, on)
 		_choose_moths(at, on)
 	_step_birds(delta, at, on)
+	if day != null:
+		day.step(delta, on)
 
 
 func _choose_leaves(at: Vector3, on: bool) -> void:

@@ -4185,12 +4185,16 @@
    [
     "2027-01-02 05:17",
     "night review: tavern without beams handed in (night_0102/S5-36_tavern_no_beams, day and night)"
+   ],
+   [
+    "2027-01-02 06:09",
+    "a part is approved and in, commit 8ec2e337: \"Keep sand walls and clay tiles, no beams\". LEFT: the last look at a whole desert city and village; the tavern without beams lies on the morning page of 2 January"
    ]
   ],
   "part": {
-   "commit": "b5197eda",
-   "words": "Desert buildings look good too",
-   "left": "sandy rooms are not decided: a temple is shown first"
+   "commit": "8ec2e337",
+   "words": "Keep sand walls and clay tiles, no beams",
+   "left": "the last look at a whole desert city and village; the tavern without beams lies on the morning page of 2 January"
   }
  },
  "S5-38": {

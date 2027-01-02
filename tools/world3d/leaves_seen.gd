@@ -37,10 +37,13 @@ func _run() -> void:
 	mat.shader = _shader()
 	mat.set_shader_parameter("blows", 0.0)
 	mi.material_override = mat
-	var out := {}
+	var add := "--add" in OS.get_cmdline_user_args()  # (only the plants that are not in the list yet, or have changed since)
+	var out: Dictionary = load(OUT).get_meta("cards").duplicate() if add else {}
 	for f in ResourceLoader.list_directory("res://assets/world3d/pieces"):
 		var id := f.get_basename()
 		if not (f.begins_with("tr_") and f.ends_with(".glb")) or id.ends_with("_lo"):
+			continue
+		if add and out.has(id) and Plants3D.fits((Pieces3D.mesh_of(id, 1) as ArrayMesh).surface_get_arrays(0), out[id]):
 			continue
 		var mesh := Pieces3D.mesh_of(id, 1) as ArrayMesh
 		if mesh.get_surface_count() != 1:

@@ -99,6 +99,8 @@ static func _ids() -> Dictionary:
 		for list: Array in (DesertCity.cfg().plants as Dictionary).values():
 			for p: Array in list:
 				out[String(p[0])] = true
+	for id: String in WoodLayer.aged_ones():
+		out[id] = true
 	if Hedges3D.on():
 		for id: String in Hedges3D.STRAIGHT + [Hedges3D.CORNER, Hedges3D.END]:
 			out[id] = true
@@ -368,9 +370,10 @@ func _plant(cell: Vector2i, at: Vector2, into: Dictionary) -> void:
 	var size := lerpf(p[2], p[3], world.generator.cell_random(cell, 72))
 	var off := Vector2(world.generator.cell_random(cell, 73) - 0.5, world.generator.cell_random(cell, 74) - 0.5) * 2.0 * float(cfg().reach)
 	var up := Iso3D.up_of_px((world.generator.height_at(cell) + world.generator.land_level(Vector2(cell) + off)) * Heights.level_px())
-	if not into.has(p[0]):
-		into[p[0]] = []
-	into[p[0]].append(Transform3D(Basis(Vector3.UP, _turn(p[0], world.generator.cell_random(cell, 75))).scaled(Vector3.ONE * size), Vector3(at.x + off.x, up, at.y + off.y)))
+	var id := WoodLayer.aged(world.generator, cell, p[0]) if code == "wild" and not desert else String(p[0])
+	if not into.has(id):
+		into[id] = []
+	into[id].append(Transform3D(Basis(Vector3.UP, _turn(id, world.generator.cell_random(cell, 75))).scaled(Vector3.ONE * size), Vector3(at.x + off.x, up, at.y + off.y)))
 
 
 ## The line of things.json for what grows on a cell, "" = nothing with a body.

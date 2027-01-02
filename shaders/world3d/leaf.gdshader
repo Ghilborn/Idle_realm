@@ -29,6 +29,7 @@ uniform sampler2D bark : source_color, repeat_enable, filter_linear_mipmap_aniso
 uniform sampler2D bark_nrm : repeat_enable, filter_linear_mipmap_anisotropic;  // how it faces, how open it lies
 uniform sampler2D cards : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2D cards_nrm : repeat_disable, filter_linear_mipmap;
+uniform float autumn = 0.0;  // how many of the leaf trees have turned (0 to 1): they stand together here and there (S4-02); pines never do
 uniform float blows = 1.0;  // 0 = stands still (Pieces3D.still_material: bushes, hedges, beds and climbers, until there is weather)
 uniform float through = 0.30;  // how much of the sun a leaf lets through
 
@@ -59,7 +60,12 @@ varying flat float mass;   // a twig: how brightly its place in its cloud lies
 varying flat float soft;   // 1 = a twig: its clump's light counts as much as its own tilt
 varying flat vec3 foot_at; // where its foot stands
 varying flat vec3 az;       // and which way the picture itself faces
+varying flat float turned;  // how far this tree's leaves have turned
 varying flat float eye;    // 1 = drawn for the camera, 0 = for the sun's shadow map
+
+float tone_seed(vec3 p) {
+	return fract(dot(floor(mod(p.xz, 768.0) + 0.5), vec2(0.7548777, 0.5698403)));  // (its cell: the same wherever the world's origin lies)
+}
 
 void vertex() {
 	float layer = floor(COLOR.a * 64.0);
@@ -101,6 +107,10 @@ void vertex() {
 	tone = 0.92 + 0.16 * fract(sin(dot(stood.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	vec3 rel = rest - foot;
 	float high = max(rel.y, 0.0);
+	// (waves whose lengths divide the 768 cells by which the world's origin moves)
+	vec2 wide = stood.xz * TAU / 768.0;
+	float stand = sin(wide.x * 23.0 + 1.9 * sin(wide.y * 17.0)) * 0.5 + sin(wide.y * 29.0 + 1.7 * sin(wide.x * 13.0) + 2.0) * 0.5;  // -1 to 1
+	turned = autumn > 0.0 ? smoothstep(0.0, 0.22, stand * 0.36 + 0.28 * tone_seed(stood) - 0.14 - (0.5 - autumn)) : 0.0;
 	float tree_seed = fract(sin(dot(stood.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	vec2 w_dir = length(w3_wind.xy) > 0.001 ? normalize(w3_wind.xy) : vec2(0.8944, -0.4472);
 	// Rigid-crown elastic tree bend:
@@ -341,6 +351,12 @@ void fragment() {
 					alb = mix(grey * vec3(0.86, 1.10, 0.60), alb, 0.72) * vec3(1.32, 1.27, 1.20);
 				}
 				open_leaf = max(open_leaf, (picture > 52.5 ? 0.38 : 0.50) + 0.20 * COLOR.r) * mix(0.62, 1.0, e.a);  // (no leaf is ever black)
+			}
+			if (turned > 0.0 && !low_grass && picture > 39.5 && (picture < 48.5 || picture > 52.5)) {
+				float leaf_ = clamp(turned * 1.5 - 0.5 + 0.55 * (COLOR.g - 0.5) + 0.35 * COLOR.r, 0.0, 1.0);  // (the sunny side turns first)
+				float light_ = dot(alb, vec3(0.30, 0.55, 0.15));
+				vec3 gold = picture > 52.5 ? mix(vec3(2.05, 0.72, 0.14), vec3(1.85, 1.05, 0.16), fract(UV2.y * 7.0)) : picture > 44.5 ? vec3(1.90, 1.32, 0.16) : vec3(1.45, 1.35, 0.34);
+				alb = mix(alb, light_ * gold * 1.25, leaf_);
 			}
 			glow = e.b * (0.25 + 0.75 * COLOR.r);
 		} else if (clump) {

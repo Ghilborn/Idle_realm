@@ -1479,6 +1479,21 @@ KINDS = {
 }
 
 
+# young and old ones of the four kinds (S4-02). On the sheet of far cards they use the picture of the grown tree named last (its shadow is all that is seen of it).
+AGES = {
+    'tr_oak_young': (oak, 141, dict(h=3.1, bare=1.0, wide=1.10, trunk=.075, leaf=.80, twigs=1250, roots=.5,
+                                    clouds=((4, 5, .52, .70, .74), (3, 4, .72, .58, .84), (1, 1, .95, .06, .90))), 'tr_oak_b'),
+    'tr_oak_old': (oak, 97, dict(h=8.3, bare=2.4, wide=4.0, trunk=.64, leaf=.95, twigs=5350, roots=.85, hollow=(math.pi / 4 + .25, 1.05, .34, .60),
+                                 clouds=((6, 9, .50, .88, .54), (3, 6, .60, .50, .48), (5, 8, .70, .80, .58), (4, 7, .83, .50, .62), (2, 4, .94, .22, .56))), 'tr_oak_a'),
+    'tr_birch_young': (birch, 131, dict(h=3.5, wide=.74, trunk=.046, bare=.16, limbs=15, twigs=8.6, hang=.62), 'tr_birch_b'),
+    'tr_birch_old': (birch, 136, dict(h=9.3, wide=2.05, trunk=.200, bare=.36, limbs=36, twigs=7.4, hang=1.30), 'tr_birch_a'),
+    'tr_pine_young': (pine, 171, dict(h=2.7, wide=1.05, trunk=.050, bare=.07, boughs=17, brush=7.6, needles=.72), 'tr_pine_b'),
+    'tr_pine_old': (pine, 176, dict(h=9.4, wide=3.15, trunk=.245, bare=.46, boughs=30, brush=6.8), 'tr_pine_a'),
+    'tr_willow_young': (willow, 161, dict(h=2.8, wide=1.0, trunk=.072, lean=1.2, strands=330), 'tr_willow_b'),
+    'tr_willow_old': (willow, 167, dict(h=7.4, wide=3.0, trunk=.450, lean=4.1, strands=1440), 'tr_willow_a'),
+}
+
+
 PALMS = {'tr_palm_a': (120, dict(h=4.7, trunk=.185, lean=(.25, -.15), leaf=2.35, leaves=34, dates=3)), 'tr_palm_b': (121, dict(h=3.5, trunk=.170, lean=(-.95, .55), leaf=2.15, leaves=30, dates=2))}
 
 
@@ -1510,6 +1525,8 @@ def all_pieces():
     out['tr_oak_giant'] = (lambda lv: oak(seed, d, lv), dict(kind='giant', trunk=d['trunk'], crown=[d['bare'], d['wide']]))
     for i, (seed, d) in PALMS.items():
         out[i] = (lambda lv, s=seed, e=d: palm(s, e, lv), dict(kind='palm', trunk=d['trunk'], crown=[d['h'], d['leaf']]))
+    for i, (make, seed, d, card) in AGES.items():
+        out[i] = (lambda lv, m=make, s=seed, e=d: m(s, e, lv), dict(kind=make.__name__, trunk=d['trunk'], crown=[d['bare'] * (1 if make is oak else d['h']) if 'bare' in d else .3 * d['h'], d['wide']], card=card))
     return out
 
 
@@ -1685,8 +1702,10 @@ def main():
     if 'only' in args and not set(only) - set(SPRUCES):
         return
     names = [i for i in all_pieces() if 'only' not in args or i in args['only'].split(',')]
-    places = list(all_pieces())
-    work = lambda each: (s := leaf_picture(each), j := [(places.index(i), i, s) for i in names], list(each(one, j)))
+    places = [i for i in all_pieces() if i not in AGES]
+    places += [i for i in AGES]
+    at = lambda i: places.index(AGES[i][3] if i in AGES else i)
+    work = lambda each: (s := leaf_picture(each), j := [(at(i), i, s) for i in names], list(each(one, j)))
     if 'bpy' in sys.modules:  # (Blender's own Python cannot start itself again)
         sheet, jobs, made = work(map)
     else:
@@ -1697,7 +1716,9 @@ def main():
     if 'only' in args and 'add' in args:  # these take their places on the far cards and in the list, the others stay as they are
         for name, end in (('tr_cards.png', 0), ('tr_cards_nrm.png', 1)):
             old = np.array(Image.open(os.path.join(OUT, name)))
-            for (k, _, _), m in zip(jobs, made):
+            for (k, i, _), m in zip(jobs, made):
+                if i in AGES:
+                    continue
                 old[k // 4 * N:k // 4 * N + N, k % 4 * N:k % 4 * N + N] = np.clip(np.round(m[end] * 255), 0, 255).astype(np.uint8)
             Image.fromarray(old).save(os.path.join(OUT, name))
         rows = [r.rstrip(',') for r in open(path).read().splitlines()[1:-1] if r.split('"')[1] not in names]
@@ -1707,6 +1728,8 @@ def main():
         return
     colour, faces = np.zeros((4 * N, 4 * N, 4)), np.zeros((4 * N, 4 * N, 3)) + (.5, 1, .5)
     for (k, i, _), (c, n, _) in zip(jobs, made):
+        if i in AGES:
+            continue
         colour[k // 4 * N:k // 4 * N + N, k % 4 * N:k % 4 * N + N] = c
         faces[k // 4 * N:k // 4 * N + N, k % 4 * N:k % 4 * N + N] = n
     png(os.path.join(OUT, 'tr_cards.png'), colour)

@@ -14,5 +14,13 @@
 	"tr_bush_rose": {"size": [1.8, 1.28, 1.73], "array": "leaf", "lod": [1092, 268, 8], "kind": "bush"},
 	"tr_oak_giant": {"size": [11.14, 12.06, 11.27], "array": "leaf", "lod": [45044, 5128, 8], "kind": "giant", "trunk": 0.98, "crown": [3.0, 5.0]},
 	"tr_palm_a": {"size": [5.03, 6.6, 5.1], "array": "leaf", "lod": [7084, 1607, 8], "kind": "palm", "trunk": 0.185, "crown": [4.7, 2.35]},
-	"tr_palm_b": {"size": [4.49, 5.04, 4.5], "array": "leaf", "lod": [6124, 1379, 8], "kind": "palm", "trunk": 0.17, "crown": [3.5, 2.15]}
+	"tr_palm_b": {"size": [4.49, 5.04, 4.5], "array": "leaf", "lod": [6124, 1379, 8], "kind": "palm", "trunk": 0.17, "crown": [3.5, 2.15]},
+	"tr_oak_young": {"size": [2.5, 3.33, 2.5], "array": "leaf", "lod": [10886, 1046, 8], "kind": "oak", "trunk": 0.075, "crown": [1.0, 1.1], "card": "tr_oak_b"},
+	"tr_birch_young": {"size": [2.5, 4.03, 2.77], "array": "leaf", "lod": [9924, 1226, 8], "kind": "birch", "trunk": 0.046, "crown": [0.56, 0.74], "card": "tr_birch_b"},
+	"tr_birch_old": {"size": [6.43, 10.17, 6.1], "array": "leaf", "lod": [29148, 4470, 8], "kind": "birch", "trunk": 0.2, "crown": [3.3480000000000003, 2.05], "card": "tr_birch_a"},
+	"tr_pine_young": {"size": [1.44, 2.82, 1.73], "array": "leaf", "lod": [9422, 1174, 8], "kind": "pine", "trunk": 0.05, "crown": [0.18900000000000003, 1.05], "card": "tr_pine_b"},
+	"tr_pine_old": {"size": [5.07, 9.29, 4.82], "array": "leaf", "lod": [23466, 2834, 8], "kind": "pine", "trunk": 0.245, "crown": [4.324000000000001, 3.15], "card": "tr_pine_a"},
+	"tr_willow_young": {"size": [2.85, 2.55, 2.87], "array": "leaf", "lod": [15374, 2354, 8], "kind": "willow", "trunk": 0.072, "crown": [0.84, 1.0], "card": "tr_willow_b"},
+	"tr_oak_old": {"size": [8.93, 9.22, 8.56], "array": "leaf", "lod": [30472, 3434, 8], "kind": "oak", "trunk": 0.64, "crown": [2.4, 4.0], "card": "tr_oak_a"},
+	"tr_willow_old": {"size": [7.64, 6.77, 6.72], "array": "leaf", "lod": [31906, 5694, 8], "kind": "willow", "trunk": 0.45, "crown": [2.22, 3.0], "card": "tr_willow_a"}
 }

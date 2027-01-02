@@ -7,7 +7,7 @@ extends Node3D
 
 const LOOKS := {"day": [12.0, 0.0], "morning": [8.0, 0.0], "golden": [18.4, 0.0], "night": [22.0, 0.0], "blocky": [12.0, 0.0625],
 	"fine": [12.0, 0.03], "coarse": [12.0, 0.125], "blocky_night": [22.0, 0.0625]}
-const CLOSE := {"Oak": ["tr_oak_a", "tr_oak_b"], "Birch": ["tr_birch_a", "tr_birch_b"], "Willow": ["tr_willow_a", "tr_willow_b"], "Pine": ["tr_pine_a", "tr_pine_b"], "Hedge": [], "Bushes": ["tr_bush_hazel", "tr_bush_rose"]}
+const CLOSE := {"Oak": ["tr_oak_a", "tr_oak_b"], "Birch": ["tr_birch_a", "tr_birch_b"], "Willow": ["tr_willow_a", "tr_willow_b"], "Pine": ["tr_pine_a", "tr_pine_b"], "OakAges": ["tr_oak_young", "tr_oak_old"], "BirchAges": ["tr_birch_young", "tr_birch_old"], "WillowAges": ["tr_willow_young", "tr_willow_old"], "PineAges": ["tr_pine_young", "tr_pine_old"], "Hedge": [], "Bushes": ["tr_bush_hazel", "tr_bush_rose"]}
 const TREES := ["tr_oak_a", "tr_oak_b", "tr_birch_a", "tr_birch_b", "tr_willow_a", "tr_willow_b"]
 
 var args := {}
@@ -23,6 +23,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if args.has("autumn"):
+		Pieces3D.leaf_material().set_shader_parameter("autumn", float(args.autumn))
 	var we := WorldEnvironment.new()
 	we.environment = SkyClock.film()
 	add_child(we)

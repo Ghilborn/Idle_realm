@@ -15,9 +15,11 @@ const PICTURES: Array[String] = ["models_woods"]
 
 const PLOT := 9  # cells: at most one fallen trunk in each square of this size
 const FALLEN := 0.55  # so many of them have one, where three trees stood in a row
+const TURNED := 0.38  # how far the leaf trees have turned: every seventh of them, in groups
 const FEWER := 0.27  # so many of the trees of a wood are not there: one sees its trunks and its floor
 
 static var on := -1
+static var ages := -1  # 0 or 1 once it is known: are there young and old trees? --treeages=0 = no
 static var _logs := {}  # [seed, square] -> [the cell of a trunk's middle, the way it lies], or []
 static var _giants := {}  # [seed, square] -> the cell north-west of its foot, or NONE
 static var _plant: Material
@@ -39,6 +41,8 @@ func setup(the_view: World3DView) -> void:
 	add_child(_drawn)
 	if wanted():
 		SetLibrary.ask(PICTURES)
+	if has_ages():
+		Pieces3D.leaf_material().set_shader_parameter("autumn", autumn())
 	if FelledTrees.wanted():
 		felled = FelledTrees.new()
 		add_child(felled)
@@ -119,6 +123,44 @@ static func _giant_of(gen: WorldGenerator, square: Vector2i) -> Vector2i:
 				least = r
 		_giants[key] = best
 	return _giants[key]
+
+
+const AGES := {"oak": true, "birch": true, "pine": true, "willow": true}  # the kinds that have a young and an old one: tr_oak_young, tr_oak_old
+
+
+## How many of the oaks, birches and willows stand in autumn colours, 0 to 1. --autumn=0.3; the game has no seasons, so they are a few groups all the year.
+static func autumn() -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--autumn="):
+			return float(a.trim_prefix("--autumn="))
+	return TURNED
+
+
+static func has_ages() -> bool:
+	if ages < 0:
+		ages = int(wanted() and not "--treeages=0" in OS.get_cmdline_user_args())
+	return ages == 1
+
+
+## All young and old trees (PieceLayer fetches them with the others).
+static func aged_ones() -> Array[String]:
+	var out: Array[String] = []
+	for kind: String in AGES if has_ages() else {}:
+		out.append_array(["tr_%s_young" % kind, "tr_%s_old" % kind])
+	return out
+
+
+## How old the wild tree of a cell is: the piece that PieceLayer plants in place of `id`. Young ones stand at the rim of a wood and in clearings beside
+## it, old ones deep in it and now and then alone in the open.
+static func aged(gen: WorldGenerator, cell: Vector2i, id: String) -> String:
+	var kind := id.get_slice("_", 1)
+	if not has_ages() or not AGES.has(kind):
+		return id
+	var deep := depth(gen, cell)
+	var old := 0.16 if deep >= 0.5 else 0.05 if deep > 0.0 else 0.12
+	var young := 0.10 if deep >= 0.5 else 0.40 if deep > 0.0 else 0.24
+	var r := gen.cell_random(cell, 153)
+	return "tr_%s_old" % kind if r < old else "tr_%s_young" % kind if r > 1.0 - young else id
 
 
 static func is_tree(gen: WorldGenerator, c: Vector2i) -> bool:

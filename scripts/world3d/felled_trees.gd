@@ -365,7 +365,7 @@ func _draw_stumps() -> void:
 		if float(d.share) > YOUNG_FROM and WoodLayer.is_tree(view.world.generator, cell):
 			if not young.has(d.id):
 				young[d.id] = []
-			young[d.id].append(_young_at(d.tree, (float(d.share) - YOUNG_FROM) / (1.0 - YOUNG_FROM)))
+			young[d.id].append(_young_at(d.id, d.tree, (float(d.share) - YOUNG_FROM) / (1.0 - YOUNG_FROM)))
 	for id: String in _stumps:
 		if not stumps.has(id):
 			_put(_stumps[id], [])
@@ -375,7 +375,7 @@ func _draw_stumps() -> void:
 		if not young.has(id):
 			_put(_young[id], [])
 	for id: String in young:
-		_put(_many(_young, id, _model(id, 1) if is_stiff(id) else Plants3D.light_mesh(id, 2), _own(id), false), young[id])
+		_put(_many(_young, id, _model(id, 1) if is_stiff(id) else Plants3D.light_mesh(young_of(id), 2), _own(id), false), young[id])
 	if _strips == null and not strips.is_empty():
 		if _splinter == null:
 			_splinter = TreeCut.splinters()
@@ -391,9 +391,14 @@ static func _strip(tree: Transform3D, cut: Dictionary, way: Vector2) -> Transfor
 	return Transform3D(Basis(Vector3.UP, atan2(way.x, way.y)).scaled(Vector3.ONE * float(cut.wide) * size), at)
 
 
+## What grows back first: the young one of its kind, or a small copy of the tree itself where there is none.
+static func young_of(id: String) -> String:
+	return "tr_%s_young" % id.get_slice("_", 1) if WoodLayer.has_ages() and WoodLayer.AGES.has(id.get_slice("_", 1)) else id
+
+
 ## The young tree where the old one stood. `grown`: 0 to 1.
-func _young_at(tree: Transform3D, grown: float) -> Transform3D:
-	var size := lerpf(0.16, 0.40, grown)
+func _young_at(id: String, tree: Transform3D, grown: float) -> Transform3D:
+	var size := lerpf(0.34, 0.95, grown) if young_of(id) != id else lerpf(0.16, 0.40, grown)
 	return Transform3D(tree.basis.scaled(Vector3.ONE * size), tree.origin)
 
 

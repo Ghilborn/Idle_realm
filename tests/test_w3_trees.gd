@@ -27,6 +27,8 @@ func three_levels() -> void:
 		var about: Dictionary = list[id]
 		kinds[about.kind] = int(kinds.get(about.kind, 0)) + 1
 		var most := [int(NEAR.get(about.kind, 30000)), int(MIDDLE.get(about.kind, 5200)), 8]
+		if id.ends_with("_old"):  # (few, and a third larger)
+			most = [32000, 5800, 8]
 		for level in 3:
 			var mesh := Pieces3D.mesh_of(id, level)
 			_check(mesh.get_surface_count() == 1, "%s level %d has %d surfaces" % [id, level, mesh.get_surface_count()])
@@ -35,13 +37,13 @@ func three_levels() -> void:
 			_check(n <= most[level] and n == int(about.lod[level]), "%s level %d has %d triangles, %d allowed" % [id, level, n, most[level]])
 			_check((a[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).size() == (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), "%s level %d does not know the wind" % [id, level])
 			var box := mesh.get_aabb()
-			_check(box.position.y > (-0.5 if about.kind == "giant" else -0.3) and box.position.y < 0.5, "%s level %d begins at height %.2f" % [id, level, box.position.y])
+			_check(box.position.y > (-0.5 if about.kind == "giant" else -0.35 if id.ends_with("_old") else -0.3) and box.position.y < 0.5, "%s level %d begins at height %.2f" % [id, level, box.position.y])
 			var layers := {}
 			for c in a[Mesh.ARRAY_COLOR] as PackedColorArray:
 				layers[int(c.a * 64.0)] = true
 			_check(layers.has(63) if level == 2 else layers.has(60) or layers.has(62) or layers.has(55) or about.kind == "palm" and layers.has(54), "%s level %d has layers %s" % [id, level, layers.keys()])
 	for k: String in ["oak", "birch", "pine", "willow", "bush"]:
-		_check(kinds.get(k, 0) == 2, "%d kinds of %s" % [kinds.get(k, 0), k])
+		_check(kinds.get(k, 0) == (2 if k == "bush" else 4), "%d kinds of %s" % [kinds.get(k, 0), k])
 	_check(kinds.get("hedge", 0) == 3, "a hedge needs a straight piece, a corner and an end")
 
 
@@ -59,7 +61,7 @@ func light() -> void:
 
 
 func few_draws() -> void:
-	var ids: Array = (JSON.parse_string(FileAccess.get_file_as_string(LIST)) as Dictionary).keys().filter(func(i: String) -> bool: return not i.contains("hedge") and not i.contains("bush") and not i.contains("palm"))  # (palms stand in the desert alone)
+	var ids: Array = (JSON.parse_string(FileAccess.get_file_as_string(LIST)) as Dictionary).keys().filter(func(i: String) -> bool: return not i.contains("hedge") and not i.contains("bush") and not i.contains("palm") and not i.ends_with("_young") and not i.ends_with("_old"))  # (palms stand in the desert alone; young and old ones are few)
 	var p := Pieces3D.new()
 	for i in 60:
 		p.put(ids[i % ids.size()], Vector3(i, 0, 0))

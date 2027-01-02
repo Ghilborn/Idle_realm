@@ -20,11 +20,13 @@ const FRONT := " front"  # the end of the name of what may stand before the hero
 const LIGHT := 2  # up to this quality step trees are drawn without the wood on their far side, and those hardly seen with fewer twigs
 const TURNS := 0.6  # a tree is never turned further than this (PieceLayer._turn)
 const RIBBON := 55  # the layer of the twigs (leaf.gdshader)
+const YOUNG := "_young"
 const GLIMPSE := 5  # so many of the 16 points of its crown may be seen then: every second twig is drawn
 const DENSE := 8  # on those steps the trees nearest to the middle have all their twigs, so many; in a grove the others have every second, wider
 ## " light1", " light2", " light3" -> how much of what is seen of a tree, of a bed or a bush, its leaves, wood and flowers must make up (tools/world3d/leaves_seen.gd: a third to a half
 ## of them do for nearly all; of a bed after thin_bed). 3: a bed behind a crown, of which only glints come through (Grass3D leaves out four of five tufts there).
 const SEEN := {1: [0.97, 0.96], 2: [0.88, 0.96], 3: [0.88, 0.70]}
+const SEEN_AGED := 0.94  # the same for young and old trees, which have this one mesh at every distance
 const BED_WIDER := 1.18
 const SEEN_FILE := "res://assets/world3d/pieces/leaves_seen.res"
 const CLEAR := 6.0  # units on the screen round the hero where crowns open: nothing there counts as hidden
@@ -159,6 +161,11 @@ func _left(list: PackedFloat32Array, without: Dictionary) -> PackedFloat32Array:
 	return out
 
 
+## Young and old trees are few: all of a kind are drawn with one mesh.
+static func aged(id: String) -> bool:
+	return id.ends_with(YOUNG) or id.ends_with("_old")
+
+
 static func is_tree(id: String) -> bool:
 	return not (id.contains("bush") or id.contains("bed") or id == FEET or is_solid(id))
 
@@ -216,7 +223,7 @@ static func light_mesh(id: String, level: int) -> ArrayMesh:
 	var parts := units(id, a)
 	var share: PackedByteArray = about[3]
 	var most := 1
-	while most < share.size() and share[most - 1] > (1.0 - float((SEEN[level] as Array)[0 if is_tree(id) else 1])) * 200.0:
+	while most < share.size() and share[most - 1] > (1.0 - (SEEN_AGED if level == 1 and aged(id) else float((SEEN[level] as Array)[0 if is_tree(id) else 1]))) * 200.0:
 		most += 1
 	var stay := (about[2] as PackedInt32Array).slice(0, most)
 	stay.sort()
@@ -354,10 +361,10 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 					if open > GLIMPSE:
 						seen.append([Vector2(foot.x, foot.y).length_squared(), tree])
 					else:
-						_more(out, String(tree[0]) + " light2" + _see(tree), tree[4])
+						_more(out, String(tree[0]) + (" light1" if aged(tree[0]) else " light2") + _see(tree), tree[4])
 			elif not sun:
 				continue
-			if sun:
+			if sun and not String(tree[0]).ends_with(YOUNG):  # (a young one throws no shadow but that at its foot: a draw less for each kind)
 				var tip := to_camera * ((tree[1] as Vector3) + fall * float(tree[3]))
 				if maxf(foot.x, tip.x) > -half.x - side and minf(foot.x, tip.x) < half.x + side and minf(low, tip.y - side * 0.5) < half.y and maxf(top, tip.y + side * 0.5) > -half.y:
 					_more(out, String(tree[0]) + (" sun" if Quality3D.step >= SUN_ON_LEAVES else " flat"), tree[4])
@@ -369,7 +376,7 @@ func gather(to_camera: Transform3D, half: Vector2, sun_way: Vector3, covers: Arr
 	for i in seen.size():
 		var s: Array = seen[i]
 		near -= int(s[1][5])
-		_more(out, String(s[1][0]) + (" 0" if near >= 0 else " 1" if not light else " light1" if i < DENSE else " light2") + _see(s[1]), s[1][4])
+		_more(out, String(s[1][0]) + (" 0" if near >= 0 else " 1" if not light else " light1" if i < DENSE or aged(s[1][0]) else " light2") + _see(s[1]), s[1][4])
 	return out
 
 

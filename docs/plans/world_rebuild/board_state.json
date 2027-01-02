@@ -3574,7 +3574,7 @@
   ]
  },
  "S5-02": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-rocks",
   "since": "2027-01-02 03:35",
   "log": [
@@ -3585,6 +3585,10 @@
    [
     "2027-01-02 03:35",
     "claimed by helper-rocks, ahead of its turn; the owner: \"You can also enlist up to 4 agents to help you finish off this rebuild.\""
+   ],
+   [
+    "2027-01-02 04:40",
+    "BLOCKED: check of every bog_ name recorded (nothing missing with it); sample v1 of the cave's broken cart and skull sludge waits for the owner, parked"
    ]
   ],
   "part": {

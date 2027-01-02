@@ -3389,7 +3389,7 @@
   }
  },
  "S4-06": {
-  "state": "blocked",
+  "state": "open",
   "by": "",
   "since": "",
   "log": [
@@ -3404,6 +3404,10 @@
    [
     "2027-01-02 04:34",
     "a part is approved and in, commit 5bb647cf: \"Trader approved, just make sure there are random colors assigned to the horse and wagon canopy\". LEFT: see the task"
+   ],
+   [
+    "2027-01-02 06:10",
+    "given back: nothing is left but its weight, which belongs to the speed work at the end"
    ]
   ],
   "part": {

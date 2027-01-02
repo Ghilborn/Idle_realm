@@ -3589,6 +3589,10 @@
    [
     "2027-01-02 04:40",
     "BLOCKED: check of every bog_ name recorded (nothing missing with it); sample v1 of the cave's broken cart and skull sludge waits for the owner, parked"
+   ],
+   [
+    "2027-01-02 05:58",
+    "Version 2 of the broken cart and of the skull sludge handed in for the morning review as two pieces; waits for the owner's yes to each. Parked: parked/S5-02/S5-02_v2.patch, 13 tests pass, off by default. Version 1 was refused: never use it."
    ]
   ],
   "part": {
@@ -4133,6 +4137,10 @@
    [
     "2027-01-02 03:37",
     "Step 2 (sand walls and floor stones in the grey desert rooms, clay tiles instead of slates) is ready and parked in parked/S5-36/clay_rooms, base 37cf9d32; pictures review/S5-36/inside/desert_*.jpg; waits for the owner's yes"
+   ],
+   [
+    "2027-01-02 05:17",
+    "night review: tavern without beams handed in (night_0102/S5-36_tavern_no_beams, day and night)"
    ]
   ],
   "part": {

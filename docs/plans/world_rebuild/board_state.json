@@ -3692,8 +3692,8 @@
   ]
  },
  "S5-07": {
-  "state": "blocked",
-  "by": "helper-rocks",
+  "state": "open",
+  "by": "",
   "since": "2027-01-02 00:31",
   "log": [
    [
@@ -3719,6 +3719,10 @@
    [
     "2027-01-02 04:34",
     "a part is approved and in, commit fda56146: \"Mined hollows approved as is\". LEFT: see the task"
+   ],
+   [
+    "2027-01-02 06:10",
+    "given back: nothing is left but its weight, which belongs to the speed work at the end"
    ]
   ],
   "part": {

@@ -2,7 +2,7 @@
 	"_": "The fish that swim in the waters (FishLayer, FishLife). long: units from nose to tail as they are drawn, half as long again as real ones and more so that they can be seen on a phone; half: half its height, in lengths; deep: the least water they want over the bed; pace: cells a second when nothing troubles them; school: how many go together; low: how far down they like to be (0 = under the face, 1 = on the bed); leaps: how often in a minute one jumps out of the water; sway: how much of its body a fish swings; winds: it swims like an eel; reach: how far from the hero they live, across the picture and up and down it; apart: how far schools keep from each other; most: how many fish are in view at most; often: how many there are at a place, one of these is drawn; waters: how many fish at most, which kinds and how often, tone: the colour of the water, hides: how fast it hides what is in it, fear: how far they keep from him, 1 = as in a river (a small pool has no room to flee), down: how deep they go at most, glare: how much its glitter does, shelf: most keep to water no deeper than this, light: how much brighter they are than the day (black water)",
 	"most": 6,
 	"often": [2, 2, 2, 3, 3, 3, 4, 5, 6],
-	"reach": [6.6, 13.0],
+	"reach": [8.0, 25.0],
 	"apart": 3.5,
 	"shy": 2.6,
 	"startled": [1.6, 3.4],

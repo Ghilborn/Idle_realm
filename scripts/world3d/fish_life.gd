@@ -88,7 +88,7 @@ func step(delta: float, mid: Vector2, feared: Array, at_once := false) -> void:
 		_settle(mid, at_once)
 	for f in fish:
 		_swim(f, delta, feared, a)
-		if off_picture(f.at - mid) > 1.45:
+		if off_picture(f.at - mid) > 1.3:  # (well out of the picture: nobody sees one go)
 			f.gone = true
 	fish = fish.filter(func(f: Fish) -> bool: return not f.gone)
 

@@ -78,6 +78,9 @@ func _life() -> String:
 		sum += m.fish.size()
 	if sum < 40 * 2 or sum > 40 * 4:
 		return "%.1f fish at a place on average" % (sum / 40.0)
+	for edge: Vector2 in [Vector2(8.4, 0), Vector2(0, 29)]:  # a phone's picture ends here (across it, up and down it): inside it none may vanish
+		if FishLife.off_picture(Vector2(edge.x + edge.y, edge.y - edge.x) * 0.7071) > 1.25:
+			return "fish vanish inside the picture"
 	var f := l.fish[0]
 	f.leap = 0.001  # it jumps and comes down in the water
 	f.fly = 2.5

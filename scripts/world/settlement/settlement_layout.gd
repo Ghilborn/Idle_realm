@@ -4167,7 +4167,7 @@ func _farmstead(p: Vector2i, u: Vector2i, side: Vector2i, ward: int, region_ok: 
 func _farm_at(e: Vector2i, u: Vector2i, side: Vector2i, f: int, ward: int, region_ok: Callable, house_of: Array, barn_of: Array) -> bool:
 	var hw: int = house_of[0].x
 	var bw: int = barn_of[0].x
-	var gap := 2 if barn_of[1] == "" else 7 if barn_of[1] in BarnWagon.SETS else 4  # (finished ones: no roof reaches into another, and the wagon stands free)
+	var gap := 2 if barn_of[1] == "" else 8 if barn_of[1] in BarnWagon.SETS else 4  # (finished ones: no roof reaches into another, and the wagon stands free)
 	var total := hw + gap + bw
 	for o in range(1, 7):
 		var a := e + side * o - u * (total / 2)

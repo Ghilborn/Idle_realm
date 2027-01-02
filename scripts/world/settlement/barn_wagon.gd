@@ -24,8 +24,10 @@ static func stand(town: SettlementTown, b: Dictionary, free: Dictionary) -> void
 		return
 	b["wagon"] = false
 	var side: String = SetCatalogue.DOOR_SIDES.find_key(String(b.door_side))
-	# In cells of the set: a strip west of the barn, up to the barn's front. (The set's south is what the camera sees: the street, or the open land when the street is north.)
-	for off: Vector2i in [Vector2i(-3, 5), Vector2i(-3, 4), Vector2i(-4, 5)]:
+	# In cells of the set: a strip west of the barn, a cell or two off its wall. The set's south is what the camera sees: the street, or the open land when the
+	# street is north, and there it stands further out, clear of the barn's corner.
+	var back := SetCatalogue.plan_of(side) == "back"
+	for off: Vector2i in [Vector2i(-4, 7 if back else 5), Vector2i(-3, 7 if back else 5), Vector2i(-4, 5), Vector2i(-3, 5), Vector2i(-3, 4)]:
 		var cells: Array[Vector2i] = []
 		for y in LONG:
 			for x in WIDE:

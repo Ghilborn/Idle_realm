@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**222 of 256 done.** Of the other 34, 17 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 12.
+**223 of 259 done.** Of the other 36, 17 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 13.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -137,23 +137,23 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [!+] | S4-07 | Water | L | S3-35 | helper-rocks | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
-| [~+] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | helper-woods | LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off) |
+| [!+] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | helper-woods | LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off) |
 | [!+] | S4-11 | Things to gather | M | S4-04 | helper-rocks | LEFT: ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b) |
 | [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
-## Stage 5 (14 of 35 done, 9 more in part)
+## Stage 5 (15 of 38 done, 9 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
 | [x] | S5-01 | Swamp ground and black water | M | S4-14 | coordinator | done, commit 96d32bea: Ground, water's edge, mist and dim light stand in the swamps of the 3D view; tests/test |
 | [~+] | S5-02 | What grows in the swamp | L | S5-01, S4-02 | helper-rocks | LEFT: a check that every bog_ name of the generator has a piece was never recorded. In: the owner's mushroom trees, dead trees, reeds, lily pads, glowing plants, boardwalks, lanterns, bog huts (SwampLayer, SwampKit) |
 | [ ] | S5-03 | The swamp as a signature place (owner approves) | M | S5-02 | - |  |
-| [+] | S5-04 | Desert: dunes and wind | L | S4-14 | - | LEFT: moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code |
+| [~+] | S5-04 | Desert: dunes and wind | L | S4-14 | helper-desert | LEFT: moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code |
 | [x] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | coordinator | approved by the owner: "Push both" |
 | [x] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | coordinator | approved by the owner: "Approved: 9. Desert homes" |
 | [!] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
-| [~] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | helper-desert | claimed by helper-desert |
+| [x] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | helper-desert | done, commit 37cf9d32: CLOSED AS REFUSED, not built: the owner, 2 January: "No, remove entirely". Nothing of t |
 | [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
 | [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-32, S5-34 | helper-desert | LEFT: sandy rooms are not decided: a temple is shown first |
@@ -178,8 +178,11 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
 | [+] | S5-26 | Older phones and the size of the game | L | S4-14 | - | LEFT: at the very end: simpler shadows of houses and opened buildings ("Yes do this", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles |
+| [ ] | S5-37 | Fish in every water (owner approves) | XL | S5-08, S5-09 | - |  |
+| [ ] | S5-38 | Calm animals to hunt (owner approves) **ready** | XL | S5-10 | - |  |
+| [ ] | S5-39 | A new show for a rare find (owner approves) | M | S5-23 | - |  |
 | [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
-| [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10 | - |  |
+| [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10, S5-37, S5-38, S5-39 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
 ## Stage 6 (107 of 108 done)
@@ -293,4 +296,4 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) | S | - | bake-2 | done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
 | [x] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
-| [~] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | coordinator | claimed by coordinator |
+| [~] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | coordinator | Varied homes approved ("Varied Street is approved"), they go in after the full tests; farm version 2 with the full-size wagon is being pictured |

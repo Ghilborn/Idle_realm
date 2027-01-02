@@ -3266,6 +3266,14 @@
    [
     "2027-01-02 01:05",
     "Felled trees v2 approved, patch parked/S4-02/felled_trees_v2.patch tested. v3 (palms, Joshua trees, swamp trees and mushrooms fall too) shown, waits for the owner; tree ages next."
+   ],
+   [
+    "2027-01-02 01:47",
+    "Felled trees v4 ready to merge: parked/S4-02/v4 (palms, Joshua trees, dead swamp trees fall; mushrooms are no wood; stumps fade). 91 tests passed on it alone. Tree ages next."
+   ],
+   [
+    "2027-01-02 01:54",
+    "Tree ages and autumn v1 shown, waits for the owner. Next: S4-05 light patches."
    ]
   ],
   "part": {
@@ -3321,13 +3329,17 @@
   }
  },
  "S4-06": {
-  "state": "open",
+  "state": "blocked",
   "by": "",
   "since": "",
   "log": [
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 5dd2ff4: \"Approved: 16. Beside the roads\". LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes')"
+   ],
+   [
+    "2027-01-02 01:34",
+    "BLOCKED: sample v1 of the travellers waits for the owner"
    ]
   ],
   "part": {
@@ -3564,7 +3576,7 @@
   ]
  },
  "S5-07": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-rocks",
   "since": "2027-01-02 00:31",
   "log": [
@@ -3579,6 +3591,10 @@
    [
     "2027-01-02 00:31",
     "claimed by helper-rocks, ahead of its turn; the owner: \"You can also enlist up to 4 agents to help you finish off this rebuild.\""
+   ],
+   [
+    "2027-01-02 01:38",
+    "BLOCKED: sample v1 of the mined hollow waits for the owner"
    ]
   ],
   "part": {
@@ -3622,6 +3638,10 @@
    [
     "2027-01-02 00:38",
     "BLOCKED: sample v1 of the boat waits for the owner"
+   ],
+   [
+    "2027-01-02 01:57",
+    "line and float in 3D: sample v1 waits for the owner; parked/S5-09-line (after the boat)"
    ]
   ],
   "part": {

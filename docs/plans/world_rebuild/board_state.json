@@ -3554,13 +3554,17 @@
   ]
  },
  "S5-02": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-rocks",
+  "since": "2027-01-02 03:35",
   "log": [
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 39fc36e: \"Yes, looks right\". LEFT: a check that every bog_ name of the generator has a piece was never recorded. In: the owner's mushroom trees, dead trees, reeds, lily pads, glowing plants, boardwalks, lanterns, bog huts (SwampLayer, SwampKit)"
+   ],
+   [
+    "2027-01-02 03:35",
+    "claimed by helper-rocks, ahead of its turn; the owner: \"You can also enlist up to 4 agents to help you finish off this rebuild.\""
    ]
   ],
   "part": {

@@ -4265,6 +4265,10 @@
    [
     "2027-01-02 06:19",
     "night review: tavern version 2 handed in (gable boards in clay, whole house, day and night)"
+   ],
+   [
+    "2027-01-02 10:19",
+    "helper-desert, 2 Jan 10:25 UTC: last look at a desert city and town handed in (review/night_0102/S5-36_desert_city_last_look, patch parked/S5-36/last_look, stands alone on 2b9120d1); tavern without beams is now version 3 (window frame back, no green climbers; parked/S5-36/clay_rooms). 85 tests pass. Waits for the owner's yes."
    ]
   ],
   "part": {

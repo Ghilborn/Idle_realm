@@ -156,5 +156,11 @@
 	"st_market_round": {"size": [3.17, 3.3, 3.36], "array": "models_big"},
 	"st_market_round_empty": {"size": [3.17, 3.3, 3.17], "array": "models_big"},
 	"st_market_shade": {"size": [3.74, 2.55, 2.22], "array": "models_big"},
-	"st_market_shade_empty": {"size": [3.16, 2.55, 2.22], "array": "models_big"}
+	"st_market_shade_empty": {"size": [3.16, 2.55, 2.22], "array": "models_big"},
+	"bt_sweep_oar": {"size": [3.52, 0.11, 0.2], "array": "models_boat"},
+	"bt_oar_pins": {"size": [0.1, 0.22, 0.34], "array": "models_boat"},
+	"bt_stern_staff": {"size": [0.42, 2.29, 0.32], "array": "models_boat"},
+	"bt_line_float": {"size": [0.08, 0.19, 0.08], "array": "models_boat"},
+	"bt_stern_rim": {"size": [0.11, 1.84, 1.69], "array": "models_boat"},
+	"bt_lantern": {"size": [0.24, 0.61, 0.21], "array": "models_boat"}
 }

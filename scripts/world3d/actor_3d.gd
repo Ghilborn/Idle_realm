@@ -214,6 +214,7 @@ func _lighten(gi: GeometryInstance3D) -> void:
 func _join() -> void:
 	if card != null:
 		return
+	_lit.assign(_lit.filter(func(gi: Variant) -> bool: return is_instance_valid(gi)))  # (what hung on a tool that he laid down)
 	for one in OneSkin.join(_lit, Quality3D.step < LOD_FULL):
 		_lighten(one)
 		if not _cube.is_empty() and clock != null:

@@ -2242,6 +2242,12 @@ other,wo_fallen_log,3.31,1.88,1.35,2010,assets/world3d/pieces/wo_fallen_log.glb,
 other,wo_milestone,0.83,0.76,1.16,670,assets/world3d/pieces/wo_milestone.glb,world3d,1
 other,wo_old_stump,1.59,1.61,0.76,1145,assets/world3d/pieces/wo_old_stump.glb,world3d,1
 other,wo_shrine,1.27,1.22,2.0,2298,assets/world3d/pieces/wo_shrine.glb,world3d,1
+other,bt_lantern,0.24,0.21,0.61,893,assets/world3d/pieces/bt_lantern.glb,world3d,2
+other,bt_line_float,0.08,0.08,0.19,76,assets/world3d/pieces/bt_line_float.glb,world3d,2
+other,bt_oar_pins,0.1,0.34,0.22,108,assets/world3d/pieces/bt_oar_pins.glb,world3d,2
+other,bt_stern_rim,0.11,1.69,1.84,232,assets/world3d/pieces/bt_stern_rim.glb,world3d,2
+other,bt_stern_staff,0.42,0.32,2.29,446,assets/world3d/pieces/bt_stern_staff.glb,world3d,2
+other,bt_sweep_oar,3.52,0.2,0.11,696,assets/world3d/pieces/bt_sweep_oar.glb,world3d,2
 shop sign,sign_alchemist,0.11,0.91,0.8,664,assets/world3d/kit/sign_alchemist.glb,world3d,1
 shop sign,sign_armoury,0.14,0.91,0.82,618,assets/world3d/kit/sign_armoury.glb,world3d,1
 shop sign,sign_baker,0.14,0.91,0.79,712,assets/world3d/kit/sign_baker.glb,world3d,1

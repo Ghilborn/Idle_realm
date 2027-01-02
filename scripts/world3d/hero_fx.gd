@@ -99,7 +99,7 @@ func step(delta: float) -> void:
 			if l is ActorLayer:
 				_actors = l
 	var a: Actor3D = _actors.bodies.get(hero) if _actors != null else null
-	if a == null or a.body == null or a.lying or not hero.visible or Upstairs.is_upstairs(hero.cell) or a.house != null:
+	if a == null or a.body == null or a.lying or not hero.visible or Upstairs.is_upstairs(hero.cell) or a.house != null or Boat3D.aboard != null:
 		_was = Vector2.INF
 		return
 	var here := Vector2(a.position.x, a.position.z) + Vector2(Iso3D.origin)

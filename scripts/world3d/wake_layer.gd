@@ -119,6 +119,11 @@ func step(delta: float) -> void:
 	if _drops == null or delta <= 0.0:
 		return
 	_now = fmod(_now + delta, ROUND)
+	if Boat3D.stirs():  # (the boat he is on has a field of its own)
+		_busy = 0.0
+		_shown = 0.0
+		_drop_stuff.set_shader_parameter("now", _now)
+		return
 	if _actors == null:
 		for l in view.layers:
 			if l is ActorLayer:
@@ -147,6 +152,13 @@ func step(delta: float) -> void:
 		elif _busy > 0.0:
 			_last_current(here)
 			current = _flows
+	if not Fishing3D.stir.is_empty() and here != Vector2.INF:  # his float
+		if _busy <= 0.0:
+			_new = 2
+			_at = here - Vector2.ONE * SIDE * TEXEL * 0.5
+		_busy = CALM
+		legs[3] = Fishing3D.stir[0]
+		more[3] = Fishing3D.stir[1] * Vector4(1.0 / TEXEL, 1.0, 1.0, 1.0)
 	_flows = current
 	_was = here
 	_busy -= delta

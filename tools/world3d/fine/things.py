@@ -369,6 +369,8 @@ import docks
 THINGS.update(docks.things_(THINGS["fishing_boat"]["paint"]))  # the harbour (docks.py)
 import boats
 THINGS.update(boats.things_(THINGS["fishing_boat"]["paint"]))  # its boats (boats.py)
+import boat_gear
+THINGS.update(boat_gear.things_(THINGS["boats"]["paint"]))  # what the hero's boat carries (boat_gear.py)
 import quay
 THINGS.update(quay.things_(THINGS["dock"]["paint"]))  # where it meets the land (quay.py)
 for _i, _src in (('shell_a', 'Shell'), ('shell_b', 'Shell2'), ('starfish', 'Starfish')):  # the owner's own, one unit long

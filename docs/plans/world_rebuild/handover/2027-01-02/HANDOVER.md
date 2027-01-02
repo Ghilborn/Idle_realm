@@ -16,7 +16,7 @@ What still holds and is not repeated here: how the baked buildings work (`../202
 
 Players still see the old view; the 3D view is a setting that is off (`view3d`), new towns come with `--layout=9`. That changes with S3-35.
 
-**Whole test suite: 650 of 650** on f91a08bd (2 January, 23:05); after it only the wagon of the farms moved a little, the 42 tests round farms, yards and layouts passed again.
+**Whole test suite: 653 of 653** on c1c75a06 (2 January, 01:03), with everything of part 2 in.
 
 ## 2. What came in on 1 and 2 January
 
@@ -79,6 +79,6 @@ Covered market, ore rocks above ground, sunbeams in the country, kicked-up leave
 
 ## 5. Working on it
 - Four helpers at most, each on a machine of its own; each packs its work as a patch in `parked/` and hands in a sample; the coordinator merges after the yes and runs the whole suite. The main chat shows the samples and brings back the answers.
-- The whole suite on a cloud machine with four cores: about 66 minutes in 32 parts, nothing heavy beside it.
+- The whole suite on a cloud machine with four cores: 35 to 65 minutes in 32 parts, nothing heavy beside it.
 - A full picture takes 1 to 4 minutes alone; never two at once.
 - Places to look at: farm of world 7 at 97,-34 (`--zoom=0.48`), its others at 69,128; desert city -157,-646; a cave's exit `--start=cave:1`; the shore `--start=shore`.

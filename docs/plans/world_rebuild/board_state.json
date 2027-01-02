@@ -4021,12 +4021,16 @@
    [
     "2027-01-02 01:03",
     "Version 2 parked: the approved desert house as a shell round the finished house, baked rooms untouched (54 of 61 buildings), castle rehued to sandstone. Patch, test and README in parked/S5-36; waits for the owner."
+   ],
+   [
+    "2027-01-02 02:13",
+    "a part is approved and in, commit 4fdef25e: \"yes on making castle sandstone. It can just be rehued like the walls\". LEFT: the houses: version 2 (approved desert look outside, baked rooms inside) waits for the owner"
    ]
   ],
   "part": {
-   "commit": "2f08c99",
-   "words": "Yes (27 December: the desert look for all desert cities)",
-   "left": "ASK FIRST: gabled like the trial, or flat roofs and domes? Desert towns get clay and sandstone back, on the baked houses (\"Yes bring them back [...] using the existing baked versions\", 31 December): one home and one shop to the owner first, steps and a tried patch in handover/2027-01-01/parked/README.md; then all houses, the covered market (S5-32) and the owner's yes to a whole desert city and village. --desertcity=0 = off"
+   "commit": "4fdef25e",
+   "words": "yes on making castle sandstone. It can just be rehued like the walls",
+   "left": "the houses: version 2 (approved desert look outside, baked rooms inside) waits for the owner"
   }
  },
  "S6-001": {

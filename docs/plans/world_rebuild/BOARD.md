@@ -179,7 +179,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
 | [+] | S5-26 | Older phones and the size of the game | L | S4-14 | - | LEFT: at the very end: simpler shadows of houses and opened buildings ("Yes do this", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles |
 | [+] | S5-37 | Fish in every water (owner approves) | XL | S5-08, S5-09 | - | LEFT: the sea and the ocean's shore with their ten fish (helper-fish) |
-| [~] | S5-38 | Calm animals to hunt (owner approves) | XL | S5-10 | helper-wildlife | claimed by helper-wildlife |
+| [~] | S5-38 | Calm animals to hunt (owner approves) | XL | S5-10 | helper-wildlife | All six animals are ready as sample v1 (deer, moose, goat, turkey, duck, vulture), parked in parked/S5-38 with a patch, the new files and a README; pictures and films wait in the night review. 25 tests pass. Open: three  |
 | [~] | S5-39 | A new show for a rare find (owner approves) | M | S5-23 | helper-finds | claimed by helper-finds |
 | [ ] | S5-27 | The old art leaves (owner approves) | L | S5-03, S5-36, S5-05, S5-07, S5-08, S5-09, S5-11, S5-12, S5-13, S5-14, S5-16, S5-21, S5-22, S5-23, S5-24 | - |  |
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10, S5-37, S5-38, S5-39 | - |  |

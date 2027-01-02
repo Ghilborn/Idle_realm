@@ -3611,7 +3611,7 @@
   }
  },
  "S4-13": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-wildlife",
   "since": "2027-01-02 08:21",
   "log": [
@@ -3634,6 +3634,10 @@
    [
     "2027-01-02 09:42",
     "32 random places by day and night: five mends parked in parked/S4-13 (farms black at night, water corner in the grass, foot shadow cut in front of caves, willow shadow, fireflies at sea), handed in as night_0102/S4-13_country_check. Touches wild_night.gd, river_layer.gd, foot_shadow.gdshader, plants_3d.gd"
+   ],
+   [
+    "2027-01-02 09:42",
+    "BLOCKED: mends v1 wait for the owner, parked/S4-13"
    ]
   ],
   "part": {

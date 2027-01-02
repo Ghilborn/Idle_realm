@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**231 of 259 done.** Of the other 28, 11 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 9.
+**231 of 259 done.** Of the other 28, 11 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 2. Waiting for the owner: 0. Blocked or set aside: 10.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -139,7 +139,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
 | [x] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | coordinator-night | done, commit f9ba3fa9: Butterflies approved and in; sunbeams refused ('Remove sunbeams from game'), birds and  |
 | [x] | S4-11 | Things to gather | M | S4-04 | coordinator-night | done, commit b1c8222b: All twelve plants and the fishing spots approved and in; ore rocks refused for good. wh |
-| [~+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | helper-wildlife | LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
+| [!+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | helper-wildlife | LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
 ## Stage 5 (17 of 38 done, 8 more in part)

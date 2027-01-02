@@ -3389,7 +3389,7 @@
   }
  },
  "S4-06": {
-  "state": "claimed",
+  "state": "done",
   "by": "coordinator-night",
   "since": "2027-01-02 06:10",
   "log": [
@@ -3412,6 +3412,10 @@
    [
     "2027-01-02 06:10",
     "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
+   ],
+   [
+    "2027-01-02 06:10",
+    "done, commit 5bb647cf: Traders, things beside the roads and the waystone's arch approved and in. No bridges: the owner wants wide rivers crossed at shallows only. whole suite 650 of 650 on f91a08bd with it in"
    ]
   ],
   "part": {

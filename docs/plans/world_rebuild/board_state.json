@@ -3685,6 +3685,10 @@
    [
     "2027-01-02 04:04",
     "claimed by helper-desert, ahead of its turn; the owner: \"If you or the helper finish phase 3 & 4 tasks you can work on phase 5\""
+   ],
+   [
+    "2027-01-02 06:43",
+    "moving sand, dust devils and sandstorm handed in for the owner's review page (night_0102/S5-04_*, parked/S5-04); heat shimmer off, not shown. Found: the picture's depth texture is empty with MSAA (Medium up) here, so fx_weather_mist of S4-09 may draw nothing: see parked/S5-04/README.md"
    ]
   ],
   "part": {

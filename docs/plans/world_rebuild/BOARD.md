@@ -133,7 +133,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S4-03 | Woods by the thousand | L | S4-02 | coordinator | done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at  |
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
 | [!+] | S4-05 | The forest floor | M | S4-03 | helper-woods | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
-| [!+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes') |
+| [!+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: see the task |
 | [!+] | S4-07 | Water | L | S3-35 | helper-rocks | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
@@ -156,7 +156,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | helper-desert | done, commit 37cf9d32: CLOSED AS REFUSED, not built: the owner, 2 January: "No, remove entirely". Nothing of t |
 | [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
-| [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-32, S5-34 | helper-desert | LEFT: sandy rooms are not decided: a temple is shown first |
+| [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-34 | helper-desert | LEFT: sandy rooms are not decided: a temple is shown first |
 | [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
 | [!+] | S5-07 | Mountains | XL | S4-14, S4-08 | helper-rocks | LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: "No snow"). In: mountains, entrances of caves and mines, springs out of mountains |
 | [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |

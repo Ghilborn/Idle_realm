@@ -4005,7 +4005,7 @@
   ]
  },
  "S5-32": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-desert",
   "since": "2027-01-01 23:47",
   "log": [
@@ -4020,6 +4020,10 @@
    [
     "2027-01-01 23:47",
     "claimed by helper-desert"
+   ],
+   [
+    "2027-01-02 04:00",
+    "BLOCKED: Covered market v4 is shown to the owner (review/S5-32); waits for his yes or changes. Parked in parked/S5-32, base 37cf9d32. Weak: dark from outside at night"
    ]
   ]
  },

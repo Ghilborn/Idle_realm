@@ -143,7 +143,8 @@ func origin_moves() -> void:
 			var d: float = (seen[k] as Vector2).distance_to(now.get(k, Vector2.INF))
 			if d > worst:
 				worst = d
-				who = str(k)
+				var of: Node = (k as Node).get_parent()
+				who = "%s of %s (%s)" % [k, of, of.get_script().resource_path if of.get_script() != null else ""]
 		_check(worst < 0.01, "%s moved %.3f px" % [who, worst])
 		_check(view.grid._drawn_corner == rect + by, "the drawn light stays behind")
 	var home := Vector2(view.place_of(hero).x, view.place_of(hero).z)

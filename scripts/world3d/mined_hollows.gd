@@ -377,6 +377,7 @@ func tell(stuffs: Array, o: Vector3, middle: Vector3, card: MeshInstance3D) -> v
 	a[Mesh.ARRAY_NORMAL] = n
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	card.position = Vector3.ZERO
 	card.mesh = mesh
 
 

@@ -755,6 +755,8 @@ func refresh(chunk: Vector2i, rect: Rect2i) -> void:
 # --- what is drawn ---------------------------------------------------------------------------------------------------
 
 func shift(by: Vector3) -> void:
+	if _spill != null:
+		_spill.position += by  # (until tell() lays it anew)
 	for mi: Node3D in _backs.values():
 		mi.position += by
 	_dirty = true

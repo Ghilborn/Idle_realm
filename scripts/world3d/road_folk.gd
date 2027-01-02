@@ -477,6 +477,7 @@ func _rope() -> void:
 	if hand < 0:
 		return
 	var to := global_transform.affine_inverse() * (sk.global_transform * sk.get_bone_global_pose(hand).origin)
+	p.rope.position = Vector3.ZERO
 	p.net.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var far := from.distance_to(to)
 	for i in 15:
@@ -514,6 +515,8 @@ func _burn() -> void:
 
 ## Iso3D.origin has moved.
 func shift(by: Vector3) -> void:
-	if not party.is_empty():
-		for a: Actor3D in party.get("folk", []) + ([party.horse] if party.has("horse") else []):
-			a.shift(by)
+	for n: Node3D in get_children():
+		if n is Actor3D:
+			(n as Actor3D).shift(by)
+		else:
+			n.position += by

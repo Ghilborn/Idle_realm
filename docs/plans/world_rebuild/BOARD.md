@@ -174,7 +174,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [+] | S5-20 | The first three homes | L | S5-19, S5-18 | - | LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them |
 | [+] | S5-21 | Villa, tower and keep | XL | S5-20 | - | LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them |
 | [x] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | approved by the owner: "Approved: 1. Flamestrike, 2. Fireball, 3. Blink, 4. Frost Wave, 5. Glow. No: none (31  |
-| [+] | S5-23 | The hero's own light and traces | M | S4-14 | - | LEFT: leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off) |
+| [+] | S5-23 | The hero's own light and traces | M | S4-14 | - | LEFT: leaves kicked up |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
 | [+] | S5-26 | Older phones and the size of the game | L | S4-14 | - | LEFT: at the very end: simpler shadows of houses and opened buildings ("Yes do this", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles |

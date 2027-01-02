@@ -3911,12 +3911,16 @@
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 780212f: \"Approved: 5. Hero's traces\". LEFT: leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off)"
+   ],
+   [
+    "2027-01-02 03:37",
+    "a part is approved and in, commit 780212f: \"also leave out level up, and the ghost look; Yes leave it out (things on the ground that shine)\". LEFT: leaves kicked up"
    ]
   ],
   "part": {
    "commit": "780212f",
-   "words": "Approved: 5. Hero's traces",
-   "left": "leaves kicked up, found things that shine, light when he gains a level, ghost look after death. In: prints, hoof prints, dust, wet feet (HeroFx, --only=traces, --herofx=0 = off)"
+   "words": "also leave out level up, and the ghost look; Yes leave it out (things on the ground that shine)",
+   "left": "leaves kicked up"
   }
  },
  "S5-25": {

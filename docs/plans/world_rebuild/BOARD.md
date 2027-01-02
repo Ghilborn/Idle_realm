@@ -158,7 +158,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
 | [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-34 | helper-desert | LEFT: sandy rooms are not decided: a temple is shown first |
 | [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
-| [!+] | S5-07 | Mountains | XL | S4-14, S4-08 | helper-rocks | LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: "No snow"). In: mountains, entrances of caves and mines, springs out of mountains |
+| [!+] | S5-07 | Mountains | XL | S4-14, S4-08 | helper-rocks | LEFT: see the task |
 | [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |
 | [!+] | S5-09 | Sailing and fishing | M | S5-08 | helper-travel | LEFT: from the shore: dry feet, and the line goes out to the water (helper-fish) |
 | [x] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |

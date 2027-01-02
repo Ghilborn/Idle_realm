@@ -3667,12 +3667,16 @@
    [
     "2027-01-02 03:11",
     "version 2 remade after the owner's \"Make version 2, that needs alot of work\"; the sample is shown and waits for the owner"
+   ],
+   [
+    "2027-01-02 04:34",
+    "a part is approved and in, commit fda56146: \"Mined hollows approved as is\". LEFT: see the task"
    ]
   ],
   "part": {
-   "commit": "7e6a024b",
-   "words": "All mountains should be v6, with mountains in desert being same but sandstone hue",
-   "left": "the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: \"No snow\"). In: mountains, entrances of caves and mines, springs out of mountains"
+   "commit": "fda56146",
+   "words": "Mined hollows approved as is",
+   "left": "see the task"
   }
  },
  "S5-08": {

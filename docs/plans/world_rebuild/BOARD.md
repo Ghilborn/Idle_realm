@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**222 of 259 done.** Of the other 37, 17 have a part that the owner approved and that is on GitHub (`+`), and 20 have no such mark (a guess: 20 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 12.
+**223 of 259 done.** Of the other 36, 17 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 12.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -142,7 +142,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
-## Stage 5 (14 of 38 done, 9 more in part)
+## Stage 5 (15 of 38 done, 9 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -153,7 +153,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-05 | Oases, ruins and desert plants (owner approves) | L | S5-04 | coordinator | approved by the owner: "Push both" |
 | [x] | S5-30 | The desert style: add-ons for the kit, on two homes (owner approves) | L | S4-14 | coordinator | approved by the owner: "Approved: 9. Desert homes" |
 | [!] | S5-31 | Dome house, tower house and the desert villa | L | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
-| [~] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | helper-desert | claimed by helper-desert |
+| [x] | S5-32 | Desert tavern, temple and covered market | XL | S5-30 | helper-desert | done, commit 37cf9d32: CLOSED AS REFUSED, not built: the owner, 2 January: "No, remove entirely". Nothing of t |
 | [!] | S5-33 | Desert shells for inns, guilds and castle | XL | S5-30 | - | Set aside by the owner, 31 December: "Just include covered markets for next agent." |
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
 | [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-32, S5-34 | helper-desert | LEFT: sandy rooms are not decided: a temple is shown first |

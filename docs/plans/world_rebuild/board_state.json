@@ -4005,7 +4005,7 @@
   ]
  },
  "S5-32": {
-  "state": "claimed",
+  "state": "done",
   "by": "helper-desert",
   "since": "2027-01-02 04:04",
   "log": [
@@ -4032,6 +4032,10 @@
    [
     "2027-01-02 04:04",
     "claimed by helper-desert"
+   ],
+   [
+    "2027-01-02 04:04",
+    "done, commit 37cf9d32: CLOSED AS REFUSED, not built: the owner, 2 January: \"No, remove entirely\". Nothing of the covered market was ever on GitHub; the plain trader's yard stays. No desert tavern, temple or market is to be made again without his word."
    ]
   ]
  },

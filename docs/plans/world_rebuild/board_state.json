@@ -3247,7 +3247,7 @@
   }
  },
  "S4-02": {
-  "state": "claimed",
+  "state": "done",
   "by": "coordinator-night",
   "since": "2027-01-02 06:08",
   "log": [
@@ -3302,6 +3302,10 @@
    [
     "2027-01-02 06:08",
     "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
+   ],
+   [
+    "2027-01-02 06:08",
+    "done, commit 86491608: Felled trees v4, tree ages and autumn looks, the closed oak foot: all approved and in. whole suite 650 of 650 on f91a08bd with it in, pictures seen by the owner"
    ]
   ],
   "part": {

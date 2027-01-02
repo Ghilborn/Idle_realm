@@ -3247,9 +3247,9 @@
   }
  },
  "S4-02": {
-  "state": "open",
-  "by": "",
-  "since": "2027-01-01 22:23",
+  "state": "claimed",
+  "by": "coordinator-night",
+  "since": "2027-01-02 06:08",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3298,6 +3298,10 @@
    [
     "2027-01-02 06:08",
     "given back: finished by its helper, merged by the coordinator"
+   ],
+   [
+    "2027-01-02 06:08",
+    "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
    ]
   ],
   "part": {

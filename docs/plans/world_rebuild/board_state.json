@@ -3425,8 +3425,8 @@
   }
  },
  "S4-07": {
-  "state": "blocked",
-  "by": "helper-rocks",
+  "state": "open",
+  "by": "",
   "since": "2027-01-01 22:23",
   "log": [
    [
@@ -3472,6 +3472,10 @@
    [
     "2027-01-02 02:13",
     "a part is approved and in, commit d50334f8: \"Waterfalls approved\". LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end"
+   ],
+   [
+    "2027-01-02 06:10",
+    "given back: nothing is left but its weight, which belongs to the speed work at the end"
    ]
   ],
   "part": {

@@ -3345,9 +3345,9 @@
   ]
  },
  "S4-05": {
-  "state": "open",
-  "by": "",
-  "since": "2027-01-02 03:27",
+  "state": "claimed",
+  "by": "coordinator-night",
+  "since": "2027-01-02 06:09",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3372,6 +3372,10 @@
    [
     "2027-01-02 06:08",
     "given back: finished by its helper, merged by the coordinator"
+   ],
+   [
+    "2027-01-02 06:09",
+    "claimed by coordinator-night"
    ]
   ],
   "part": {

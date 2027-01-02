@@ -3568,7 +3568,7 @@
   ]
  },
  "S5-07": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-rocks",
   "since": "2027-01-02 00:31",
   "log": [
@@ -3583,6 +3583,10 @@
    [
     "2027-01-02 00:31",
     "claimed by helper-rocks, ahead of its turn; the owner: \"You can also enlist up to 4 agents to help you finish off this rebuild.\""
+   ],
+   [
+    "2027-01-02 01:38",
+    "BLOCKED: sample v1 of the mined hollow waits for the owner"
    ]
   ],
   "part": {

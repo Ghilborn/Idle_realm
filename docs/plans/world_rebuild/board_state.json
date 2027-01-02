@@ -3333,13 +3333,17 @@
   ]
  },
  "S4-05": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-woods",
+  "since": "2027-01-02 03:27",
   "log": [
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 6cef2249: \"Approved: 1. Dense wood\". LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles"
+   ],
+   [
+    "2027-01-02 03:27",
+    "claimed by helper-woods"
    ]
   ],
   "part": {

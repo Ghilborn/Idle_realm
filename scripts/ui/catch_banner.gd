@@ -180,7 +180,7 @@ func _process(delta: float) -> void:
 
 
 static func _load_tex(id: String) -> Texture2D:
-	for path in ["res://assets/rendered/items/fish_large/%s.png" % id, "res://assets/rendered/items/%s.png" % id]:
+	for path in [FishLayer.picture(id), "res://assets/rendered/items/fish_large/%s.png" % id, "res://assets/rendered/items/%s.png" % id]:
 		if ResourceLoader.exists(path):
 			return load(path) as Texture2D
 	return ItemIcons.icon(id) if id != "" else null

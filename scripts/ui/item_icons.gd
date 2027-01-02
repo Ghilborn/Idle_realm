@@ -47,7 +47,9 @@ static func _metal_tint(id: String) -> Dictionary:
 static func _base_icon(key: String, id: String) -> Texture2D:
 	if _cache.has(key):
 		return _cache[key]
-	var path := DIR + key + ".png"
+	var path := FishLayer.picture(key, true)
+	if path == "":
+		path = DIR + key + ".png"
 	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if tex == null and Gear.is_gear(id):
 		# A named weapon (a Glacial Staff...) without its own picture shows its kind's (a mage_staff).

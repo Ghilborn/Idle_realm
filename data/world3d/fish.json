@@ -1,0 +1,39 @@
+{
+	"_": "The fish that swim in the waters (FishLayer, FishLife). long: units from nose to tail as they are drawn, half as long again as real ones and more so that they can be seen on a phone; half: half its height, in lengths; deep: the least water they want over the bed; pace: cells a second when nothing troubles them; school: how many go together; low: how far down they like to be (0 = under the face, 1 = on the bed); leaps: how often in a minute one jumps out of the water; sway: how much of its body a fish swings; winds: it swims like an eel; reach: how far from the hero they live, across the picture and up and down it; apart: how far schools keep from each other; most: how many fish are in view at most; often: how many there are at a place, one of these is drawn; waters: how many fish at most, which kinds and how often, tone: the colour of the water, hides: how fast it hides what is in it, fear: how far they keep from him, 1 = as in a river (a small pool has no room to flee), down: how deep they go at most, glare: how much its glitter does, shelf: most keep to water no deeper than this, light: how much brighter they are than the day (black water)",
+	"most": 6,
+	"often": [2, 2, 2, 3, 3, 3, 4, 5, 6],
+	"reach": [6.6, 13.0],
+	"apart": 3.5,
+	"shy": 2.6,
+	"startled": [1.6, 3.4],
+	"dart": 4.6,
+	"species": {
+		"perch": {"long": 0.66, "half": 0.137, "deep": 0.22, "pace": 0.42, "school": [1, 3]},
+		"trout": {"long": 0.86, "half": 0.095, "deep": 0.22, "pace": 0.55, "school": [1, 2], "leaps": 0.9},
+		"salmon": {"long": 1.12, "half": 0.097, "deep": 0.3, "pace": 0.62, "school": [1, 3], "leaps": 1.6},
+		"pike": {"long": 1.3, "half": 0.073, "deep": 0.3, "pace": 0.26, "school": [1, 1]},
+		"sturgeon": {"long": 1.95, "half": 0.071, "deep": 0.4, "pace": 0.3, "school": [1, 1], "low": 0.9},
+		"bluegill": {"long": 0.54, "half": 0.197, "deep": 0.16, "pace": 0.53, "school": [2, 3]},
+		"largemouth_bass": {"long": 0.88, "half": 0.121, "deep": 0.22, "pace": 0.56, "school": [1, 1], "leaps": 0.7},
+		"walleye": {"long": 0.96, "half": 0.091, "deep": 0.26, "pace": 0.62, "school": [1, 2]},
+		"carp": {"long": 1.02, "half": 0.133, "deep": 0.22, "pace": 0.43, "school": [1, 2], "low": 0.6, "leaps": 0.6},
+		"golden_koi": {"long": 1.02, "half": 0.133, "deep": 0.2, "pace": 0.46, "school": [1, 1], "low": 0.3, "leaps": 0.4},
+		"tilapia": {"long": 0.66, "half": 0.168, "deep": 0.18, "pace": 0.53, "school": [2, 3], "leaps": 0.4},
+		"catfish": {"long": 1.15, "half": 0.082, "deep": 0.22, "pace": 0.34, "school": [1, 1], "low": 0.9},
+		"barbel": {"long": 0.92, "half": 0.093, "deep": 0.2, "pace": 0.62, "school": [1, 2], "low": 0.8},
+		"cichlid": {"long": 0.6, "half": 0.169, "deep": 0.16, "pace": 0.56, "school": [1, 3]},
+		"golden_mahseer": {"long": 1.35, "half": 0.100, "deep": 0.26, "pace": 0.70, "school": [1, 1], "leaps": 0.8},
+		"bullhead": {"long": 0.88, "half": 0.097, "deep": 0.14, "pace": 0.31, "school": [1, 2], "low": 0.85},
+		"crappie": {"long": 0.74, "half": 0.162, "deep": 0.16, "pace": 0.46, "school": [1, 3]},
+		"bowfin": {"long": 1.3, "half": 0.077, "deep": 0.15, "pace": 0.34, "school": [1, 1]},
+		"eel": {"long": 1.5, "half": 0.035, "deep": 0.14, "pace": 0.46, "school": [1, 1], "low": 0.7, "winds": true},
+		"alligator_gar": {"long": 1.9, "half": 0.060, "deep": 0.15, "pace": 0.28, "school": [1, 1], "sway": 0.8, "leaps": 0.3}
+	},
+	"waters": {
+		"river": {"many": 6, "kinds": {"trout": 4, "salmon": 4, "perch": 3, "pike": 2, "sturgeon": 0.25}, "tone": [0.01, 0.07, 0.085], "hides": 1.35, "glare": 0.45},
+		"stream": {"many": 3, "apart": 3.0, "kinds": {"trout": 4, "perch": 2}, "size": 0.72, "tone": [0.02, 0.07, 0.062], "hides": 1.2, "glare": 0.4},
+		"lake": {"many": 6, "down": 0.34, "kinds": {"bluegill": 4, "carp": 3, "largemouth_bass": 3, "walleye": 2.5, "golden_koi": 0.25}, "tone": [0.012, 0.06, 0.066], "hides": 1.35, "glare": 0.4},
+		"oasis": {"many": 4, "apart": 2.0, "fear": 0.55, "down": 0.20, "light": 1.4, "kinds": {"tilapia": 4, "cichlid": 4, "barbel": 3, "catfish": 2, "golden_mahseer": 0.25}, "tone": [0.015, 0.11, 0.105], "hides": 0.8, "glare": 0.4},
+		"marsh": {"many": 6, "kinds": {"crappie": 4, "bullhead": 3, "bowfin": 3, "eel": 3, "alligator_gar": 0.25}, "tone": [0.030, 0.050, 0.034], "hides": 1.6, "glare": 0.2, "light": 3.2}
+	}
+}

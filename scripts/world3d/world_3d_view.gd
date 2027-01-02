@@ -40,6 +40,7 @@ const LAYERS := [
 	["Fishing3D", "res://scripts/world3d/fishing_3d.gd"],  # (after the bodies: the line hangs from his rod; before the water that it stirs)
 	["HeroFx", "res://scripts/world3d/hero_fx.gd"],  # (after the bodies: it looks at his feet)
 	["WakeLayer", "res://scripts/world3d/wake_layer.gd"],
+	["FishLayer", "res://scripts/world3d/fish_layer.gd"],  # (after his float and the water round it: they flee from them)
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],
 	["WildNight", "res://scripts/world3d/wild_night.gd"],
 	["LampKeeper", "res://scripts/world3d/lamp_keeper.gd"],

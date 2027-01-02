@@ -4274,7 +4274,7 @@
   }
  },
  "S5-38": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-wildlife",
   "since": "2027-01-02 04:46",
   "log": [
@@ -4285,6 +4285,10 @@
    [
     "2027-01-02 07:32",
     "All six animals are ready as sample v1 (deer, moose, goat, turkey, duck, vulture), parked in parked/S5-38 with a patch, the new files and a README; pictures and films wait in the night review. 25 tests pass. Open: three new foods (goat meat, turkey, duck), and one pond view with four birds stands at 122 to 124 draws."
+   ],
+   [
+    "2027-01-02 07:32",
+    "BLOCKED: sample v1 waits for the owner"
    ]
   ]
  },

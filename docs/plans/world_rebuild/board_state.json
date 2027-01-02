@@ -6643,13 +6643,17 @@
   ]
  },
  "S6-108": {
-  "state": "claimed",
+  "state": "done",
   "by": "coordinator",
   "since": "2027-01-01 22:23",
   "log": [
    [
     "2027-01-01 22:23",
     "claimed by coordinator"
+   ],
+   [
+    "2027-01-02 02:49",
+    "done, commit f8d42ffa: check_set --all --no-critic: 108 sets, only the known lines. Whole suite: 631 of 631 on 09cbd203 (first run 624 of 627, the 3 mended). Worlds 7 and 9 walked by day and night, 40 pictures. Mended: houses that never appeared in a full town, the brothels' shut bedroom, a wall lamp at an empty plot, 16 ragged townsfolk bodies. Left: BUILDINGS.md part 11"
    ]
   ]
  }

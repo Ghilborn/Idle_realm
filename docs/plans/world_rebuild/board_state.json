@@ -3571,8 +3571,8 @@
   }
  },
  "S4-11": {
-  "state": "blocked",
-  "by": "helper-rocks",
+  "state": "open",
+  "by": "",
   "since": "2027-01-01 23:20",
   "log": [
    [
@@ -3590,6 +3590,10 @@
    [
     "2027-01-02 00:35",
     "REFUSED by the owner (2 January): \"I don't want ore rocks. Remove this work\". All of it is out, nothing of it reached GitHub; mining above ground stays as it was. Never make it again."
+   ],
+   [
+    "2027-01-02 06:10",
+    "given back: nothing is left but its weight, which belongs to the speed work at the end"
    ]
   ],
   "part": {

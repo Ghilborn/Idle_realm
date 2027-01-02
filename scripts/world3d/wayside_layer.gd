@@ -19,6 +19,7 @@ var _here := {}  # chunk -> [node, numbers of its lights]
 var _held := false
 var _flame: QuadMesh
 var _time := 0.0
+var folk: RoadFolk  # who travels the trade roads
 
 
 static func wanted() -> bool:
@@ -29,6 +30,10 @@ static func wanted() -> bool:
 
 func setup(the_view: World3DView) -> void:
 	super(the_view)
+	if RoadFolk.wanted():
+		folk = RoadFolk.new()
+		add_child(folk)
+		folk.setup(self)
 	if wanted():
 		SetLibrary.ask(PICTURES)
 		_flame = QuadMesh.new()
@@ -146,8 +151,17 @@ func free_chunk(chunk: Vector2i) -> void:
 	_here.erase(chunk)
 
 
+func shift(by: Vector3) -> void:
+	super(by)
+	if folk != null:
+		folk.position = Vector3.ZERO  # (they reckon their places anew every frame)
+		folk.shift(by)
+
+
 func step(delta: float) -> void:
 	_time += delta
+	if folk != null:
+		folk.step(delta)
 	for list: Array in _here.values():
 		for h: Array in list:
 			for l: int in h[1]:

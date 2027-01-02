@@ -162,5 +162,10 @@
 	"bt_stern_staff": {"size": [0.42, 2.29, 0.32], "array": "models_boat"},
 	"bt_line_float": {"size": [0.08, 0.19, 0.08], "array": "models_boat"},
 	"bt_stern_rim": {"size": [0.11, 1.84, 1.69], "array": "models_boat"},
-	"bt_lantern": {"size": [0.24, 0.61, 0.21], "array": "models_boat"}
+	"bt_lantern": {"size": [0.24, 0.61, 0.21], "array": "models_boat"},
+	"hn_collar": {"size": [0.7, 0.73, 0.32], "array": "models_harness"},
+	"hn_back_pad": {"size": [0.79, 0.79, 0.15], "array": "models_harness"},
+	"hn_breeching": {"size": [0.71, 0.57, 1.07], "array": "models_harness"},
+	"hn_halter": {"size": [0.28, 0.42, 0.4], "array": "models_harness"},
+	"hn_trace": {"size": [0.02, 0.06, 1.0], "array": "models_harness"}
 }

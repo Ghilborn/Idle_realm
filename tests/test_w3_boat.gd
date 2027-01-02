@@ -1,5 +1,5 @@
 extends RefCounted
-## World rebuild: the hero's boat (Boat3D). Run from tests/run_tests.gd (cases() lists the tests).
+## World rebuild: the hero's boat (Boat3D) and the travellers on the trade roads (RoadFolk). Run from tests/run_tests.gd (cases() lists the tests).
 
 var runner: Object
 
@@ -12,6 +12,8 @@ func cases() -> Array:
 	return [
 		["world3d: the boat's bow and its oars point where they should", bow_and_oars],
 		["world3d: the hero's hands reach the oars through the whole stroke", hands_reach],
+		["world3d: a wagon finds the long way along a road and not along its side paths", long_way],
+		["world3d: each trader party has its own horse and canopy colour", looks],
 	]
 
 
@@ -48,3 +50,42 @@ func hands_reach() -> void:
 			far = maxf(far, hand.distance_to(shoulder))
 			_check(hand.z * s > 0.0, "the hands cross at beat %.2f" % beat)
 	_check(far < 0.60, "a hand is %.2f units from its shoulder" % far)
+
+
+func long_way() -> void:
+	var there := {}
+	for x in 60:
+		there[Vector2i(x, x / 3)] = true
+		there[Vector2i(x, x / 3 + 1)] = true
+	for y in 12:
+		there[Vector2i(30, 11 + y)] = true  # a path that leaves it
+	var a: Vector2i = RoadFolk._last(there, Vector2i(31, 10))[0]
+	var found := RoadFolk._last(there, a)
+	var b: Vector2i = found[0]
+	_check(absi(a.x - b.x) >= 58, "it runs from %s to %s" % [a, b])
+	var n := 0
+	var c := b
+	while c != a and n < 200:
+		c = found[1][c]
+		n += 1
+	_check(c == a and n < 70, "the way back takes %d steps" % n)
+	var line := PackedVector2Array([Vector2.ZERO, Vector2(3, 0), Vector2(3, 4)])
+	_check(is_equal_approx(RoadFolk.length_of(line), 7.0), "its length is %.2f" % RoadFolk.length_of(line))
+	_check((RoadFolk.along(line, 5.0)[0] as Vector2).distance_to(Vector2(3, 2)) < 0.001, "5 units along it lies %s" % RoadFolk.along(line, 5.0)[0])
+
+
+## Every party gets a coat and a canopy of its own by chance, never those of the one before it, and all of them come up.
+func looks() -> void:
+	var folk := RoadFolk.new()
+	folk._rng.seed = 3
+	var coats := {}
+	var dyes := {}
+	var was := {}
+	for i in 120:
+		var now := folk._looks()
+		_check(now.coat != was.get("coat") and now.dye != was.get("dye"), "party %d looks like the one before it: %s" % [i, now])
+		coats[now.coat] = true
+		dyes[now.dye] = true
+		was = now
+	_check(coats.size() == (Horses.data()["coats"] as Array).size() and dyes.size() == PieceLayer.DYES.size(), "%d coats and %d canopies came up" % [coats.size(), dyes.size()])
+	folk.free()

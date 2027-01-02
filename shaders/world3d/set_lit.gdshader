@@ -21,6 +21,8 @@ global uniform float w3_rain;      // weather wetness outdoors (0 = dry, 1 = soa
 global uniform vec4 w3_wind;       // wind direction, strength, gustiness (Weather3D)
 
 uniform float sail = 0.0;          // 1 = the hero's boat under way (Boat3D): the cloth of its sail breathes in the wind
+uniform vec3 wagon = vec3(0.0);    // st_wagon_full on the road (RoadFolk): how far its front and its back wheels have turned (radians), how far its shafts are lifted
+uniform vec4 canopy = vec4(0.0);   // ... rgb = the colour its green canvas is dyed, a = how much of it is taken
 uniform float sign_sway = 0.0;     // 1.0 on hanging shop signs so they swing rigidly from their top bar in w3_wind
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -116,6 +118,19 @@ void vertex() {
 			v_loc.xz += vec2(0.9135, -0.4067) * full;
 			VERTEX = v_loc;
 		}
+	}
+	if (wagon.z < 0.0) {  // its wheels (RoadFolk.cut; their hubs: RoadFolk.HUBS)
+		vec2 hub = v_loc.z > -0.6 ? (v_loc.x > 0.0 ? vec2(0.3090, -0.0797) : vec2(0.3040, -0.0855)) : (v_loc.x > 0.0 ? vec2(0.4259, -1.4146) : vec2(0.4442, -1.4080));  // (y, z)
+		float a = v_loc.z > -0.6 ? wagon.x : wagon.y;
+		mat2 turn = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+		v_loc.yz = hub + turn * (v_loc.yz - hub);
+		NORMAL.yz = turn * NORMAL.yz;
+		TANGENT.yz = turn * TANGENT.yz;
+		VERTEX = v_loc;
+	} else if (wagon.z > 0.0 && v_loc.z > 0.45 && v_loc.y < 0.6 && abs(v_loc.x) < 0.48) {
+		v_loc.y += (v_loc.z - 0.45) * wagon.z;
+		v_loc.x *= 1.0 - 0.22 * smoothstep(0.45, 1.35, v_loc.z);  // (to the loops of the harness)
+		VERTEX = v_loc;
 	}
 	world_pos = (MODEL_MATRIX * vec4(v_loc, 1.0)).xyz;
 	air = INSTANCE_CUSTOM;
@@ -216,6 +231,11 @@ void fragment() {
 	} else if (cloth_dye > 0.5 && layer < 14.5 && fract(COLOR.a * 64.0) > 0.65) {  // red stripes take the dye, yellow ones turn to plain linen
 		float red = 1.0 - smoothstep(0.18, 0.46, paint.g / (paint.r + 0.004));
 		alb = mix(vec3(0.95, 0.80, 0.56) * max(paint.r, paint.g) * 1.15, COLOR.rgb * paint.r * 2.6, red);
+	}
+	if (canopy.a > 0.0) {  // (wood and iron are not greener than they are red, and the load lies lower)
+		float cloth = smoothstep(0.78, 0.98, (paint.g + 0.002) / (paint.r + 0.002)) * (1.0 - smoothstep(0.72, 0.92, (paint.b + 0.002) / (paint.g + 0.002)));
+		cloth *= smoothstep(1.85, 2.05, world_pos.y - foot);
+		alb = mix(alb, canopy.rgb * dot(paint, vec3(0.30, 0.55, 0.15)) * 4.6, cloth * canopy.a);
 	}
 	if (painted > 0.0) {  // calm the picture's own contrast round a middle grey, and bring it up to the film
 		alb += vec3(0.020, 0.014, 0.010) * painted;  // (what they paint black is a shady place, not a hole)

@@ -299,7 +299,13 @@ func shift(by: Vector3) -> void:
 
 func _turn(delta: float) -> void:
 	if horse != null:
-		horse.set_facing(facing)
+		if body == null and not is_nan(heading):  # (before a wagon: RoadFolk)
+			horse.motion.aim(heading)
+			horse._stand_pivot()
+			_laid = Basis(Vector3.UP, heading).scaled_local(Vector3(0.75, 1.0, 1.7))
+			_shadow.basis = _laid
+		else:
+			horse.set_facing(facing)
 		horse.step(delta)
 		if body != null:
 			Hero3DSprite.seat(body, horse, body._rider_pose)

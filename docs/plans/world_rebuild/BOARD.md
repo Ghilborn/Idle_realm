@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**229 of 259 done.** Of the other 30, 12 have a part that the owner approved and that is on GitHub (`+`), and 18 have no such mark (a guess: 17 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 8.
+**229 of 259 done.** Of the other 30, 12 have a part that the owner approved and that is on GitHub (`+`), and 18 have no such mark (a guess: 17 hours). Claimed now: 5. Waiting for the owner: 0. Blocked or set aside: 8.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -134,7 +134,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
 | [x] | S4-05 | The forest floor | M | S4-03 | coordinator-night | done, commit ee595df5: Light patches approved and in; no ore rocks above ground (the owner). whole suite 650 o |
 | [x] | S4-06 | Roads, bridges and waystones | L | S3-35 | coordinator-night | done, commit 5bb647cf: Traders, things beside the roads and the waystone's arch approved and in. No bridges: t |
-| [+] | S4-07 | Water | L | S3-35 | - | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
+| [~+] | S4-07 | Water | L | S3-35 | coordinator-night | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
 | [x] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | coordinator-night | done, commit f9ba3fa9: Butterflies approved and in; sunbeams refused ('Remove sunbeams from game'), birds and  |

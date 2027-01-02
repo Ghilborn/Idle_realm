@@ -3389,9 +3389,9 @@
   }
  },
  "S4-06": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "coordinator-night",
+  "since": "2027-01-02 06:10",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3408,6 +3408,10 @@
    [
     "2027-01-02 06:10",
     "given back: nothing is left but its weight, which belongs to the speed work at the end"
+   ],
+   [
+    "2027-01-02 06:10",
+    "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
    ]
   ],
   "part": {

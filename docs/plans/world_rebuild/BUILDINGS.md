@@ -299,16 +299,15 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
 
 Left, and it changes no approved building:
 
-- The farms at a city's edge still come from the kit and not from the approved farmhouses and barns: `SettlementLayout._farmstead` calls `_add_building` without choosing a set. It changes what one sees, so the owner looks at it first.
+- The farms at a city's edge are the approved farmhouses and barns since 2 January 2027 (`SettlementLayout.farm_sets`), the wagon at full size beside the barn with its shafts to the yard. The filled yards round them are a sample.
 - The pictures of the old stations (layers 11 to 20 of `models_in`): no building uses them any more, about 6 MB of download. Best taken out together with the last work on the textures.
-- The bigger wagon in the yards (S3-11), approved on 1 January 2027: goes in.
 - The wagon of the market stall (`market.json`, `"least": 1.45`) is right as it is: the piece itself keeps its old length, every place draws it 1.45 times.
 - Small faults of the hand-over, part 5: dots in an oak's crown at night (not seen in ten pictures of 1 January). Mended on 1 January: the hole in the canvas of `st_tent`, the window of the bog hut, the wall lamp at an empty plot. Open: the catch sign shows a plain brown disc for a treasure chest (`catch_banner.gd`); a new picture goes to the owner first. In the swamp cave `bog_broken_cart` and `bog_skull_sludge` have no 3D piece.
 
 Left, and it waits for the owner's word:
 
-- **The same homes stand often**: of 19 town houses in world 7, 9 are `lane_house` and 8 `lane_tall`; in world 9 11 of 18 are `lane_tall`. The further shapes have a door to the south or east only, so a lot that faces north or west always gets one of the first ones. More variety means baking back sides, or other wall colours.
-- No covered market in the desert (the owner, 1 January 2027: "No, remove entirely"). The rooms in the desert do get sand walls, and no beams outside (S5-36). (The desert towns themselves, S5-36, are approved and go in.)
+- **The same homes stand often**, three shapes for most of them. The owner, 1 January 2027: "Repeat house designs is fine, just make sure the exterior style and roof vary." They do since 2 January (`home_coat.gd`: other walls and roofs from the approved kit, `--homecoats=0` = off).
+- No covered market in the desert (the owner, 1 January 2027: "No, remove entirely"). The desert towns are approved and in, with sand walls in the rooms and no beams outside (S5-36).
 - Simpler shadows at the end (S5-26), before and after first. Town views are at 100,000 to 193,000 triangles (mostly 120,000 to 150,000; two places of world 9 are over the goal) and 105 to 178 draws; the goal is 180,000 and 120.
 - The hero's homes stay shut.
 

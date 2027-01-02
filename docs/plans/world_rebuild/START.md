@@ -2,7 +2,7 @@
 
 Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings and landscapes with film-like light. The hero, the quests, the saves and the rules of the game stay. This page tells you which document to open, and when. **Do not read everything:** together the documents are over 60,000 tokens, and most tasks need a small part.
 
-**New coordinator:** read `handover/2027-01-01/HANDOVER.md` first. **It is the newest; this line is the only place that says so.** It holds where everything stands, every open item, how the baked buildings work, the known faults and the order of the last steps. The owner's newest words: `handover/2027-01-01/OWNER_ANSWERS.md`. The older folders are history: open one only when a document names it for a detail. The prompt that starts a new coordinator: `handover/2027-01-01/COORDINATOR_PROMPT.md`.
+**New coordinator:** read `handover/2027-01-02/HANDOVER.md` first. **It is the newest; this line is the only place that says so.** It holds where everything stands, every open item, the known faults and the order of the last steps. How the baked buildings work stands in part 4 of `handover/2027-01-01/HANDOVER.md`. The owner's newest words: `handover/2027-01-01/OWNER_ANSWERS.md`. The older folders are history: open one only when a document names it for a detail. The prompt that starts a new coordinator: `handover/2027-01-02/COORDINATOR_PROMPT.md`.
 
 **Before anything else:** a stage may only be worked on after the owner has said yes to it. The yes stands as a row in `GUIDE.md` section 1, or the owner gives it to you in the chat. No yes: answer questions, build nothing. (Stages 1 and 2 are done; on 1 January 2027 stages 3, 4 and 5 are under way on the owner's word, and the buildings have their final light, stage 6.) New art goes on GitHub only after the owner's yes to its picture.
 
@@ -13,7 +13,8 @@ Idle Realm's world is being rebuilt from flat 2D pictures into real 3D buildings
 | `HELPER.md` | One page for a helper in the cloud with one task. It replaces this one and all others | First and only, when you were started as a cloud helper |
 | `BAKING.md` | **The final light of the buildings (stage 6)**: claim, bake, wait without using anything, look, save, mark done, and what to do when it goes wrong | The only page for a helper who bakes |
 | `SHARED_MACHINE.md` | What a helper needs on top when several share one machine: commands with their times, taking pictures, what to read for hedges, houses, townsfolk | After `HELPER.md`, when the coordinator says so |
-| `handover/2027-01-01/` | The newest hand-over: state, all open items, the owner's newest words, the coordinator's prompt, pictures of what was approved (`approved/`), half-done tries (`parked/`) | Coordinator: first |
+| `handover/2027-01-02/` | The newest hand-over: state, all open items, the coordinator's prompt | Coordinator: first |
+| `handover/2027-01-01/` | The owner's newest words, how the baked buildings work, pictures of what was approved (`approved/`) | Coordinator: second |
 | `START.md` | This page | First, always, for everybody else |
 | `board.py` | Shows, gives out and finishes tasks. `claim` prints the whole task | At the start and the end of every task, and for a note every hour |
 | `BOARD.md` | The board as a page to look at. Made by `board.py`; never edit it, a line written into it is lost the next time. `[+]` means: a part is approved and on GitHub, the row says what is left | To see where the project stands |

@@ -5,6 +5,7 @@ extends RefCounted
 
 const DIR := "res://assets/world3d/crowd/"
 const MIDDLE := DIR + "middle.res"
+const AFAR := DIR + "afar/"  # the bodies from NEAR on, and two middle ones (crowd_middle.gd: the far ones of the glb are torn to rags on 16 of the 43)
 
 static var _made := {}  # look id -> {near: ArrayMesh, middle: ArrayMesh, far: ArrayMesh, thrown: ArrayMesh, skin: Skin, pictures: {}}
 static var _pages: Resource  # MIDDLE, kept
@@ -134,7 +135,9 @@ static func _look(id: String, rig: ActorRig) -> Dictionary:
 				out["skin"] = _skin_for(mi.skin, rig)
 	scene.free()
 	out["middle"] = _middle(id, out.near)
-	out["thrown"] = _thrown(id, out.far)
+	if ResourceLoader.exists(AFAR + id + ".res"):
+		out["far"] = load(AFAR + id + ".res")
+	out["thrown"] = _thrown(id, out.near, out.far)
 	out["pictures"] = {"albedo_tex": load(DIR + id + "_col.webp"), "normal_tex": load(DIR + id + "_nrm.webp"), "orm_tex": load(DIR + id + "_orm.webp")}
 	_made[id] = out
 	return out
@@ -148,6 +151,8 @@ static func _middle(id: String, near: ArrayMesh) -> ArrayMesh:
 	var one: Array = _book("bodies").get(id, [])
 	if one.is_empty():
 		return near
+	if ResourceLoader.exists(AFAR + id + "_half.res"):
+		return load(AFAR + id + "_half.res")
 	var a := near.surface_get_arrays(0)
 	if not fits(a, one):
 		return near
@@ -157,10 +162,10 @@ static func _middle(id: String, near: ArrayMesh) -> ArrayMesh:
 	return out
 
 
-## What throws their shadow (ShadowBody): made of the far body, ready in the same file.
-static func _thrown(id: String, far: ArrayMesh) -> ArrayMesh:
+## What throws their shadow (ShadowBody): made of the body seen from afar, ready in the same file.
+static func _thrown(id: String, near: ArrayMesh, far: ArrayMesh) -> ArrayMesh:
 	var one: Array = _book("thrown").get(id, [])
-	if one.is_empty() or not fits(far.surface_get_arrays(0), one):
+	if one.is_empty() or not fits(near.surface_get_arrays(0), one):
 		return ShadowBody.mesh_of([far])
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, one[2])

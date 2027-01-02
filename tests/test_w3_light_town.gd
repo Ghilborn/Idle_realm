@@ -27,24 +27,55 @@ func bodies() -> void:
 			continue
 		var id := f.get_basename()
 		var scene := (load(Crowd.DIR + f) as PackedScene).instantiate()
-		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-			var one: Array = (about.get_meta("thrown" if mi.name.begins_with("far") else "bodies") as Dictionary).get(id, [])
-			_check(not one.is_empty(), "%s has no lighter body" % id)
-			if one.is_empty():
-				continue
+		for mi: MeshInstance3D in scene.find_children("near*", "MeshInstance3D", true, false):
 			var a := mi.mesh.surface_get_arrays(0)
-			_check(Crowd.fits(a, one), "%s (%s) has changed since its lighter body was made" % [id, mi.name])
 			var n := (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-			if mi.name.begins_with("far"):
-				var thrown: PackedInt32Array = one[2][Mesh.ARRAY_INDEX]
-				_check(thrown.size() / 3 > 600 and thrown.size() / 3 <= n, "the shadow of %s has %d triangles" % [id, thrown.size() / 3])
-			else:
-				var idx: PackedInt32Array = one[2]
-				_check(idx.size() / 3 < n and idx.size() / 3 > n / 3, "%s: %d triangles of %d" % [id, idx.size() / 3, n])
-				_check(Array(idx).max() < int(one[0]), "%s: a corner that is not there" % id)
-			seen += 1
+			for page: String in ["bodies", "thrown"]:
+				var one: Array = (about.get_meta(page) as Dictionary).get(id, [])
+				_check(not one.is_empty() and Crowd.fits(a, one), "%s has no lighter body (%s), or has changed since it was made" % [id, page])
+				if one.is_empty():
+					continue
+				var idx: PackedInt32Array = one[2] if page == "bodies" else one[2][Mesh.ARRAY_INDEX]
+				match page:
+					"bodies":
+						_check(idx.size() / 3 < n and idx.size() / 3 > n / 3, "%s: %d triangles of %d" % [id, idx.size() / 3, n])
+						_check(Array(idx).max() < int(one[0]), "%s: a corner that is not there" % id)
+					"thrown":
+						_check(idx.size() / 3 > 600 and idx.size() / 3 <= 2900, "the shadow of %s has %d triangles" % [id, idx.size() / 3])
+				seen += 1
+			# (no rags from afar: seen from the front and from above it covers what the fine body covers; its rim may lie a little further in)
+			for name_: String in [id, id + "_half"]:
+				if name_ != id and not ResourceLoader.exists(Crowd.AFAR + name_ + ".res"):
+					continue
+				var far: ArrayMesh = load(Crowd.AFAR + name_ + ".res")
+				_check(far != null and Crowd.fits(a, far.get_meta("of")), "%s has no body for afar, or has changed since it was made" % name_)
+				var many := far.surface_get_array_index_len(0) / 3
+				_check(many > 2000 and many <= (2900 if name_ == id else 6000), "%s has %d triangles from afar" % [name_, many])
+				for side: int in [2, 1]:
+					var whole := _covers(mi.mesh, side)
+					var left := _covers(far, side)
+					var lost := whole.keys().filter(func(c: Vector2i) -> bool: return not left.has(c)).size()
+					_check(lost * 100 <= whole.size() * 12, "%s from afar has lost %d of %d places" % [name_, lost, whole.size()])
+				seen += 1
 		scene.free()
-	_check(seen >= 80, "%d bodies" % seen)
+	_check(seen >= 120, "%d bodies" % seen)
+
+
+## The squares of 3 hundredths of a unit that a body covers, looked at along an axis.
+func _covers(m: Mesh, along: int) -> Dictionary:
+	var out := {}
+	var v := m.get_faces()
+	for t in range(0, v.size(), 3):
+		var p: Array[Vector2] = []
+		for k in 3:
+			p.append(Vector2(v[t + k].x, v[t + k].y if along == 2 else v[t + k].z) / 0.03)
+		var box := Rect2(p[0], Vector2.ZERO).expand(p[1]).expand(p[2])
+		for y in range(floori(box.position.y), floori(box.end.y) + 1):
+			for x in range(floori(box.position.x), floori(box.end.x) + 1):
+				var c := Vector2i(x, y)
+				if not out.has(c) and Geometry2D.is_point_in_polygon(Vector2(c) + Vector2(0.5, 0.5), PackedVector2Array(p)):
+					out[c] = true
+	return out
 
 
 ## Run tools/world3d/leaves_seen.gd again when this fails: a plant has changed.

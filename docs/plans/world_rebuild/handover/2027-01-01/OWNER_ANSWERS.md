@@ -75,3 +75,9 @@ Said on 25 and 26 December. They still hold.
 | 17:33 | "I don't want ore rocks. Remove this work" | S4-05 and S4-11: the ore rocks above ground are out of the plan. Not used, not made again |
 | 17:41 | "Approve the boat" (the hero's boat, version 1) | S5-09: in, `--boat3d=0` and `--fishing3d=0` = off |
 | 18:18 | "Mushroom trees are not choppable. The rest look good. Also have stump fade out" (palms, Joshua trees and dead swamp trees being felled, version 3) | S4-02: packed as version 4, then it goes in |
+| 18:49 | "Approved" (the fading stumps, version 4 of the felled trees) | S4-02: in, `--felled=0` = off |
+| 19:42 | "Autumn colors approved." (young, old and autumn trees, version 1) | S4-02: goes in next |
+| 19:42 | "Trader approved, just make sure there are random colors assigned to the horse and wagon canopy." | S4-06: goes in once the horse's and the canopy's colours are dealt by chance |
+| 19:42 | "Fishing animation is good, make sure hero has to recast after catching something." | S5-09, the line and float on land: goes in once he casts anew after each catch |
+| 19:42 | "Desert buildings look good too" (version 2: the approved desert look outside, baked rooms inside) | S5-36: goes in. The sand-coloured rooms wait until the owner has seen the temple |
+| 19:43 | "Yard wagon is good" | S3-11: goes in |

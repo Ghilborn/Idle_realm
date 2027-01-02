@@ -107,6 +107,10 @@ This guide takes Idle Realm's world from flat 2D pictures to real 3D sets with f
 | 2027-01-01 | **No ore rocks above ground.** Owner: "I don't want ore rocks. Remove this work". The trial is not used and nobody makes them again (S4-05 step 3, S4-11 step 3). Ore inside mines and mountains is not meant |
 | 2027-01-01 | **The hero's boat is approved** (version 1): the harbour's boat with oars, wake and lantern; he rows, steers and fishes from it. Owner: "Approve the boat". Known and accepted: the sail stays full while he rows. `--boat3d=0`, `--fishing3d=0` = off (S5-09) |
 | 2027-01-01 | **Felled trees are approved: birch, oak, pine, willow, palms, Joshua trees and dead swamp trees tip over. Mushroom trees cannot be chopped, and every stump fades out.** Owner: "Approve felled trees", "Mushroom trees are not choppable. The rest look good. Also have stump fade out" (S4-02) |
+| 2027-01-01 | **Young, old and autumn trees are approved** (version 1). Owner: "Autumn colors approved" (S4-02) |
+| 2027-01-01 | **The trader on the road is approved; horse and canopy get random colours.** Owner: "Trader approved, just make sure there are random colors assigned to the horse and wagon canopy" (S4-06). The bigger wagon in the yards: "Yard wagon is good" (S3-11) |
+| 2027-01-01 | **Fishing with the 3D line and float is approved, and the hero has to cast again after each catch.** Owner: "Fishing animation is good, make sure hero has to recast after catching something" (S5-09) |
+| 2027-01-01 | **Desert towns, version 2, are approved**: the desert look of 30 December outside, the baked rooms inside. Owner: "Desert buildings look good too" (S5-36). Rooms in sandy colours are not decided yet: a temple is shown first |
 
 **What "the old system may not limit us" means in practice**
 - Never load, trace, project or copy `assets/rendered/buildings*`, `kit4/`, the terrain sheets, prop sheets or `BuildingKit` output into the new world.

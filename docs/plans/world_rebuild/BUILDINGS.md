@@ -301,13 +301,13 @@ Left, and it changes no approved building:
 
 - The farms at a city's edge still come from the kit and not from the approved farmhouses and barns: `SettlementLayout._farmstead` calls `_add_building` without choosing a set. It changes what one sees, so the owner looks at it first.
 - The pictures of the old stations (layers 11 to 20 of `models_in`): no building uses them any more, about 6 MB of download. Best taken out together with the last work on the textures.
-- The bigger wagon in the yards (S3-11).
+- The bigger wagon in the yards (S3-11), approved on 1 January 2027: goes in.
 - Small faults of the hand-over, part 5: the black spot in the canvas of `st_tent`, dots in an oak's crown, the window of the bog hut, the lamp at 169,154 of world 7. In the swamp cave `bog_broken_cart` and `bog_skull_sludge` have no 3D piece.
 
 Left, and it waits for the owner's word:
 
 - **The same homes stand often**: of 19 town houses in world 7, 9 are `lane_house` and 8 `lane_tall`; in world 9 11 of 18 are `lane_tall`. The further shapes have a door to the south or east only, so a lot that faces north or west always gets one of the first ones. More variety means baking back sides, or other wall colours.
-- The desert towns (S5-36) and the desert's covered market (S5-32).
+- The desert's covered market (S5-32), and whether the rooms in the desert become sandy too. (The desert towns themselves, S5-36, are approved and go in.)
 - Simpler shadows at the end (S5-26), before and after first. Town views are at 100,000 to 193,000 triangles (mostly 120,000 to 150,000; two places of world 9 are over the goal) and 105 to 178 draws; the goal is 180,000 and 120.
 - The hero's homes stay shut.
 

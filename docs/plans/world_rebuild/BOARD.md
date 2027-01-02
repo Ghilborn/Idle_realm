@@ -160,7 +160,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
 | [!+] | S5-07 | Mountains | XL | S4-14, S4-08 | helper-rocks | LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: "No snow"). In: mountains, entrances of caves and mines, springs out of mountains |
 | [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |
-| [!+] | S5-09 | Sailing and fishing | M | S5-08 | helper-travel | LEFT: the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows |
+| [!+] | S5-09 | Sailing and fishing | M | S5-08 | helper-travel | LEFT: from the shore: dry feet, and the line goes out to the water (helper-fish) |
 | [x] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |
 | [x] | S5-11 | The mine as a signature place (owner approves) | L | S5-10, S1-23 | coordinator | approved by the owner: "Yes, bring it in" |
 | [x] | S5-12 | Crypts and tombs | L | S5-10 | handover | done, commit ea89dcb5: In world3d since 28 December; rooms approved 29 December ("Yes: Crypt rooms"), the 19 o |

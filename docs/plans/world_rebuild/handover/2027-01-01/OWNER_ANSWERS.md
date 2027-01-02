@@ -91,3 +91,6 @@ Said on 25 and 26 December. They still hold.
 | 20:38 | "Do wild turkeys for meadows, duck as suggested in swamps and vultures in deserts." | The birds of S5-38 |
 | 20:39 | "Actually do goats in desert not oryx" | Goats in the desert, no oryx (S5-38) |
 | 20:48 | "Fishing recast looks good. The hero is standing in the water casting parallel to.shore though, they should stand on dry land and cast out away from shore" | The new cast is in. From the shore: dry feet, and the line goes out to the water (S5-09, a small patch follows) |
+| 21:00 | "Is the wagon at the farm sized correctly? Varied Street is approved" | It was not: the barn with the porch had it baked at six tenths. Full size and more room between house and barn, shown again. The varied homes go into every town |
+| 21:03 | "No, remove entirely" (the covered market, S5-32) | No covered market, for good. The trader's yards stay |
+| 21:06 | "Keep sand walls and clay tiles, no beams" (desert) | Sand walls inside and clay roof tiles in all desert buildings, no timber beams outside (S5-36) |

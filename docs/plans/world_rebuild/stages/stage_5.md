@@ -176,6 +176,8 @@ owns: `tools/world3d/sets/desert_tavern.py`, `data/world3d/sets/desert_tavern.js
 size: XL
 gate: -
 
+> **Dropped by the owner, 1 January 2027 (local time): "No, remove entirely".** No covered market, no desert tavern, no desert temple. Do not work on it.
+
 **Only the covered market** (owner, 31 December: "Just include covered markets for next agent."). No desert tavern and no desert temple: skip steps 1 to 3. Two things have changed since this was written: trader's yards and shops are finished sets now (`trader_yard`, `store_wares` and their further shapes), so the market needs a place of its own on the square or in place of a trader's yard, in desert cities only; and it may be a finished set like the others (`BUILDINGS.md`) in place of a house from the kit, if that looks better. One picture to the owner first.
 
 **Goal** `desert_tavern`, `desert_temple`, `desert_market` from `SETS.md`: the three places a desert city is remembered by.
@@ -240,7 +242,7 @@ gate: -
 ---
 
 ### S5-36 Desert cities
-needs: S5-05, S5-32, S5-34
+needs: S5-05, S5-34
 owns: `scripts/world/settlement/settlement_layout.gd`, `data/settlements.json`, `data/world3d/placement.json`, `scripts/world3d/set_catalogue.gd`, `tests/test_w3_layout.gd`
 size: L
 gate: owner
@@ -256,7 +258,7 @@ gate: owner
 **Steps**
 1. A settlement is a desert settlement when more than half of the cells of its site lie in the desert biome (sample every 8 cells). Decided once, kept in the layout (`climate: "desert"`).
 2. For these, `SetCatalogue.ids_for(type)` gives the sets with `biomes: ["desert"]` and those with a desert shell (`shell: "desert"` written into the building); all others stand from the kit in sandstone or adobe with the add-ons of S5-30 and S5-34; the stand-ins from `SETS.md`. Roofs (owner, 2026-12-27): clay tile roofs stay as they are, thatch becomes flat; shingles and slate the owner has not named (until the owner says otherwise: clay tile). Fieldstone houses, castles and castle walls are the approved ones, tinted to the hue of sandstone by the material. Left out by our reading of the owner's words, not said outright: timber and log houses, lawns, leafy trees and hedges, and the green at the foot of the walls (S2-36).
-3. Streets of packed sand and sandstone slabs (ground kinds 32, 21 with a sand tint), palms and cloth over narrow lanes for shade, `desert_market` on the square, well or basin as focal point, date palms and pots in the yards, no lawns.
+3. Streets of packed sand and sandstone slabs (ground kinds 32, 21 with a sand tint), palms and cloth over narrow lanes for shade, well or basin as focal point, date palms and pots in the yards, no lawns.
 4. This changes only desert settlements. Buildings differ in size, so lots differ: raise the layout version by one and move saves as in S3-07.
 5. If fewer than one in ten worlds has a desert settlement within 3,000 cells of the start, tell the coordinator: the owner may want one placed on purpose. Count with ten seeds.
 6. Four pictures of a desert city and one of a desert village to the owner.

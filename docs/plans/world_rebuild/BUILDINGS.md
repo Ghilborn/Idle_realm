@@ -307,7 +307,7 @@ Left, and it changes no approved building:
 Left, and it waits for the owner's word:
 
 - **The same homes stand often**: of 19 town houses in world 7, 9 are `lane_house` and 8 `lane_tall`; in world 9 11 of 18 are `lane_tall`. The further shapes have a door to the south or east only, so a lot that faces north or west always gets one of the first ones. More variety means baking back sides, or other wall colours.
-- The desert's covered market (S5-32), and whether the rooms in the desert become sandy too. (The desert towns themselves, S5-36, are approved and go in.)
+- No covered market in the desert (the owner, 1 January 2027: "No, remove entirely"). The rooms in the desert do get sand walls, and no beams outside (S5-36). (The desert towns themselves, S5-36, are approved and go in.)
 - Simpler shadows at the end (S5-26), before and after first. Town views are at 100,000 to 193,000 triangles (mostly 120,000 to 150,000; two places of world 9 are over the goal) and 105 to 178 draws; the goal is 180,000 and 120.
 - The hero's homes stay shut.
 

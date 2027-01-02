@@ -19,7 +19,7 @@ Rules:
 - Show me each piece as one 1080x1920 picture with an honest score, its biggest weakness and what is not tested. What moves comes as a short looping animation at game speed beside it. No PDF, no text file.
 - My buildings are approved and have their final light. Change no shape, furniture, colour or lamp of them without my word.
 - I manage the building agent on my PC myself. Don't contact it, don't touch its claims. It makes the new desert dungeon: leave that out.
-- Leave the crops, Heal and the hero's homes as they are until I bring them up. Of the desert buildings only the covered market is yours. No snow.
+- Leave the crops, Heal and the hero's homes as they are until I bring them up. No covered market in the desert. No snow.
 - No polling while something renders, bakes or tests: one silent wait of 15 minutes, 30 for a batch, then look once.
 - The speed work, the random checks, my phone test and my walk come at the very end, in the order of the hand-over. Simpler house shadows are fine with me, but show me before and after first.
 - The board is changed only with board.py. Write each new decision of mine, in my words and with its date, into GUIDE.md section 1 and OWNER_ANSWERS.md.

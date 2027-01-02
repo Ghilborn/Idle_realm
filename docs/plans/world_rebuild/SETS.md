@@ -146,7 +146,7 @@ A material alone does not make a desert town: the shapes must change too. All of
 | `desert_villa` | 15 x 13 | 2 | Lamps round a basin (B) | Rooms round a court with pointed arches and a basin | Blue and white tiles, palms, light from the water on the arches | S5-31 |
 | `desert_tavern` | 18 x 13 | 1 and a roof terrace | Big brass lamp over the bar (B), brazier (A) | Taproom 11 x 10 with the owner's full furniture list, shaded terrace to the street under striped cloth | Cushions round low tables, water pipes, a singer's carpet | S5-32 |
 | `desert_temple` | 15 x 17 | 1, very high | Altar lamps (B) under a dome with coloured glass (C) | Dome 9 across, colonnade in front, two slim towers | Colour on the floor by day, a hundred lamps by night | S5-32 |
-| `desert_market` | 17 x 12 | 1 | Row of hanging lamps down the middle (B) | Covered street: vaults with round holes, eight stalls in niches on both sides. Stands for `trader_yard` and `shop` | Shafts of dusty sun on heaps of spice, cloth and brass | S5-32 |
+| `desert_market` (dropped by the owner, 1 January 2027: "No, remove entirely") | 17 x 12 | 1 | Row of hanging lamps down the middle (B) | Covered street: vaults with round holes, eight stalls in niches on both sides. Stands for `trader_yard` and `shop` | Shafts of dusty sun on heaps of spice, cloth and brass | S5-32 |
 
 **Desert shells (S5-33).** `inn_coach`, `inn_corner`, the three guilds and `castle` keep their rooms and their light inside; only the outside is made again: roof, front walls, upper front (names in `GUIDE.md` 5.1, `shells`). All trades and homes stand from the kit in sandstone or adobe with desert add-ons (S5-30, S5-34).
 

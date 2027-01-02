@@ -8,7 +8,18 @@ extends RefCounted
 const SKIN := {0: 5, 1: 5, 8: 5}  # what still stands round the open rooms, the cut front and the foot, in clay (layers: GUIDE.md 5.2)
 const WEARS := ["base", "stub", "front_wall"]
 
+const CLAY := 5  # layers: GUIDE.md 5.2
+const SANDSTONE := 4
+const TIMBER := [6, 8]  # logs and a timber frame: none shows outside (a clay tavern has none at all: tools/world3d/join_floors.gd) (the owner, 2027-01-02: "no beams")
+const WALLS := [0, 1, 2]  # cream and ochre plaster, field stones
+const ROOFS := {14: 15, 16: 15, 17: 15}  # slates, thatch and shingles over a shop window or a porch: clay tiles
+const OUTER := ["base", "stub", "front_wall", "up_front"]  # what still stands round the open rooms: as the shell
+const ROOMS := ["in_walls", "up_in_room"]  # clay walls (the owner on the trial of 2027-01-02); their boards, and all furniture, stay
+const FLOORS := ["in_floor"]  # flagstones in the hue of sandstone; boards and marble stay
+const TILED := ["roof_0", "roof_1"]  # a tavern in clay has no shell: its own slates
+
 static var on := -1  # 0 or 1 once it is known; tests set it
+static var rooms := -1  # the same for its rooms: --clayrooms=0 leaves them as they are in green country
 static var _mats := {}
 
 
@@ -43,21 +54,45 @@ static func coat(b: Dictionary) -> Dictionary:
 	return out
 
 
-## What its parts wear that stay when it is open; null: what they always wear.
-static func material(id: String, plan: String, swap: bool, part: String) -> ShaderMaterial:
-	if not part in WEARS:
+## What a part wears there; null: what it always wears. `clay`: the shell is of clay, not of stone. A house with a `skin` (a tavern in clay) has no shell:
+## its own walls stay, its slates become clay tiles and its grey foot takes the hue.
+static func material(id: String, plan: String, swap: bool, part: String, clay := true, skin := "") -> ShaderMaterial:
+	if rooms < 0:
+		rooms = int(not "--clayrooms=0" in OS.get_cmdline_user_args())
+	var room := part in ROOMS
+	var worn := OUTER + ROOMS + FLOORS if skin == "" else OUTER + TILED + ["up_in_room"]
+	if not part in (worn if rooms == 1 else WEARS if skin == "" else []):
 		return null
-	var m := SetLibrary.material(id, plan, swap, part)
-	if not _mats.has(m):
+	var m := SetLibrary.material(id, plan, swap, part, skin)
+	var key := [m, room, clay, part in FLOORS]
+	if not _mats.has(key):
 		var own := m.duplicate() as ShaderMaterial
 		var drawn := PackedInt32Array(range(64))
-		for layer: int in SKIN:
-			drawn[layer] = SKIN[layer]
+		if rooms == 0:
+			for layer: int in SKIN:
+				drawn[layer] = SKIN[layer]
+		elif skin != "":
+			if own.get_shader_parameter("skin") != null:
+				drawn = (own.get_shader_parameter("skin") as PackedInt32Array).duplicate()
+			if part in OUTER:
+				for layer: int in TIMBER:
+					drawn[layer] = CLAY
+				own.set_shader_parameter("open_wall", 0.8)
+		elif not part in FLOORS:
+			for layer: int in WALLS if room else WALLS + TIMBER:
+				drawn[layer] = CLAY if room or clay else SANDSTONE
+		for layer: int in ROOFS if rooms == 1 else {}:
+			drawn[layer] = ROOFS[layer]
 		own.set_shader_parameter("use_skin", true)
 		own.set_shader_parameter("skin", drawn)
 		own.set_shader_parameter("stone_hue", DesertCity.hue())
 		own.set_shader_parameter("dressed", true)
-		if _mats.size() > 48:
+		if _mats.size() > 64:
 			_mats.clear()
-		_mats[m] = own
-	return _mats[m]
+		_mats[key] = own
+	return _mats[key]
+
+
+## A house of clay without a shell: the taverns.
+static func tiles(b: Dictionary) -> bool:
+	return wanted() and b.has("set") and SetLibrary.wears(String(b.set), String(b.get("skin", ""))) and DesertCity.is_house(b)

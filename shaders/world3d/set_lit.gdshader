@@ -46,6 +46,7 @@ uniform float painted = 0.0;  // 1 = the owner's models outdoors: their pictures
 uniform float rainy = 1.0;  // how much of the sky a wet face throws back: less for rough stones in the country (RockLayer) than for slates
 uniform float leafy = 0.0;  // 1 = a plant (ForageLayer): the sun shines through its leaves, and rain gives them small glints instead of the sheen of a wet roof
 uniform vec4 stone_hue = vec4(0.0);  // rgb = a hue as bright as grey, a = how much of its own the grey stone gives up for it: fieldstone and castles in a desert city (DesertCity)
+uniform float open_wall = 0.0;  // a smooth wall of clay outside sees at least so much of the sky: the stored shade of a timber frame that is not there any more (DesertShell)
 uniform bool dressed = false;  // the cut stones of a castle too (DesertCastle)
 uniform float moonlit = 0.0;  // a flat roof of pale clay gives so much more of the night sky back (DesertShapes): the film would turn it black
 uniform float cloth_dye = 0.0;  // 1 = this skin has market stalls, whose painted red cloth takes the colour of its corners (FrontOnly.dyed)
@@ -246,6 +247,9 @@ void fragment() {
 	vec3 b = texture(light_b, uv2).rgb;
 	a *= a * range_a;
 	b *= b * range_b;
+	if (open_wall > 0.0 && layer == 5.0) {
+		b.r = max(b.r, open_wall);
+	}
 	vec3 shine = vec3(0.0);
 	vec3 lit = a.r * fire_a + a.g * fire_b + a.b * fire_c;
 	bool in_room = indoors > 0.5;

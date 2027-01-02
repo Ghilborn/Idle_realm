@@ -267,9 +267,11 @@ func _put(h: Lot) -> void:
 			h.node = s
 			if not h.coat.is_empty() and KitHouse.problem_of(h.coat) == "":
 				_put_shell(h)
-				s.in_shell()
+				s.in_shell(String(BuildingKit.look(h.coat).get("k4", "")) == "adobe")
 			else:
 				s.want_rim(h.b)
+				if DesertShell.tiles(h.b):
+					s.in_desert()
 			if DesertCastle.hues(h.b):
 				s.in_sandstone()
 			if HomeCoat.wears(h.b):

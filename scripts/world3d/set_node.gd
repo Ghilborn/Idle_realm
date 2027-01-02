@@ -356,14 +356,20 @@ func _goal(part: String) -> float:
 
 
 ## Another house stands here while it is closed (DesertShell).
-func in_shell() -> void:
+func in_shell(clay: bool) -> void:
 	shelled = true
 	for n: String in _parts:
 		_gone[n] = _goal(n)
-		var m := DesertShell.material(id, plan, swap, n)
+	in_desert(clay)
+	step(0.0)
+
+
+## Walls, floor stones and roofs of the desert, by their surface alone (DesertShell.material).
+func in_desert(clay := true) -> void:
+	for n: String in _parts:
+		var m := DesertShell.material(id, plan, swap, n, clay, skin)
 		if m != null:
 			(_parts[n] as MeshInstance3D).material_override = m
-	step(0.0)
 
 
 ## Other walls and another roof (HomeCoat).

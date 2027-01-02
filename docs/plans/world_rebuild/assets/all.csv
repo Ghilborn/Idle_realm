@@ -2452,6 +2452,8 @@ tree and bush,tr_bed_tall,0.52,0.58,1.06,732,assets/world3d/pieces/tr_bed_tall.g
 tree and bush,tr_bed_white,0.57,0.59,0.48,622,assets/world3d/pieces/tr_bed_white.glb,world3d,2
 tree and bush,tr_birch_a,6.02,6.18,9.33,25110,assets/world3d/pieces/tr_birch_a.glb,world3d,2
 tree and bush,tr_birch_b,4.67,4.81,7.37,15742,assets/world3d/pieces/tr_birch_b.glb,world3d,2
+tree and bush,tr_birch_old,7.83,7.93,11.6,33626,assets/world3d/pieces/tr_birch_old.glb,world3d,1
+tree and bush,tr_birch_young,2.71,2.91,4.22,11158,assets/world3d/pieces/tr_birch_young.glb,world3d,1
 tree and bush,tr_bush_bloom,1.57,1.42,1.06,1654,assets/world3d/pieces/tr_bush_bloom.glb,world3d,1
 tree and bush,tr_bush_green,1.26,1.08,1.02,762,assets/world3d/pieces/tr_bush_green.glb,world3d,3
 tree and bush,tr_bush_group,1.4,1.42,0.89,1604,assets/world3d/pieces/tr_bush_group.glb,world3d,1
@@ -2467,13 +2469,19 @@ tree and bush,tr_hedge_end,2.0,1.78,1.97,820,assets/world3d/pieces/tr_hedge_end.
 tree and bush,tr_oak_a,8.98,8.49,10.12,29912,assets/world3d/pieces/tr_oak_a.glb,world3d,2
 tree and bush,tr_oak_b,5.72,5.8,7.26,21220,assets/world3d/pieces/tr_oak_b.glb,world3d,4
 tree and bush,tr_oak_giant,11.14,11.27,12.06,45044,assets/world3d/pieces/tr_oak_giant.glb,world3d,1
+tree and bush,tr_oak_old,11.67,10.69,12.55,33914,assets/world3d/pieces/tr_oak_old.glb,world3d,1
+tree and bush,tr_oak_young,2.92,2.65,3.92,11940,assets/world3d/pieces/tr_oak_young.glb,world3d,1
 tree and bush,tr_palm_a,5.03,5.1,6.6,7084,assets/world3d/pieces/tr_palm_a.glb,world3d,1
 tree and bush,tr_palm_b,4.49,4.5,5.04,6124,assets/world3d/pieces/tr_palm_b.glb,world3d,1
 tree and bush,tr_pine_a,5.46,6.06,8.84,27574,assets/world3d/pieces/tr_pine_a.glb,world3d,1
 tree and bush,tr_pine_b,4.16,4.22,6.35,18362,assets/world3d/pieces/tr_pine_b.glb,world3d,1
+tree and bush,tr_pine_old,6.88,6.91,10.76,26308,assets/world3d/pieces/tr_pine_old.glb,world3d,1
+tree and bush,tr_pine_young,1.96,2.06,3.07,10604,assets/world3d/pieces/tr_pine_young.glb,world3d,1
 tree and bush,tr_spruce_a,4.27,4.26,7.58,3058,assets/world3d/pieces/tr_spruce_a.glb,world3d,2
 tree and bush,tr_willow_a,7.01,6.6,8.44,33880,assets/world3d/pieces/tr_willow_a.glb,world3d,2
 tree and bush,tr_willow_b,4.87,4.92,5.69,25100,assets/world3d/pieces/tr_willow_b.glb,world3d,1
+tree and bush,tr_willow_old,9.87,9.68,10.26,37608,assets/world3d/pieces/tr_willow_old.glb,world3d,1
+tree and bush,tr_willow_young,4.05,3.8,3.67,17736,assets/world3d/pieces/tr_willow_young.glb,world3d,1
 waterfall,wf_broad,9.68,5.04,4.79,2991,assets/world3d/pieces/wf_broad.glb,world3d,1
 waterfall,wf_broad_pool,6.48,6.48,0,996,assets/world3d/pieces/wf_broad_pool.glb,world3d,1
 waterfall,wf_broad_water,8.46,6.11,3.28,1610,assets/world3d/pieces/wf_broad_water.glb,world3d,1

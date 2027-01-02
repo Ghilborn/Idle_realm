@@ -81,3 +81,5 @@ Said on 25 and 26 December. They still hold.
 | 19:42 | "Fishing animation is good, make sure hero has to recast after catching something." | S5-09, the line and float on land: goes in once he casts anew after each catch |
 | 19:42 | "Desert buildings look good too" (version 2: the approved desert look outside, baked rooms inside) | S5-36: goes in. The sand-coloured rooms wait until the owner has seen the temple |
 | 19:43 | "Yard wagon is good" | S3-11: goes in |
+| 19:55 | "Do both" (the farms outside the towns get the approved farmhouses and barns; more variety for the repeated homes) | One sample of each first, then it spreads |
+| 20:22 | "Repeat house designs is fine, just make sure the exterior style and roof vary." | No new shapes. The three homes stay, with other walls and roofs outside (`--homecoats=1`); sample first |

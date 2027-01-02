@@ -3467,13 +3467,17 @@
   ]
  },
  "S4-10": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-woods",
+  "since": "2027-01-02 03:29",
   "log": [
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 6cef2249: \"Approved: 2. Nights in the wild\". LEFT: by day: sun shafts through the crowns, butterflies, birds and deer in the country (AmbientLife has leaves, moths and town pigeons only). In: moonlit nights with fireflies (WildNight, --wildnight=0 = off)"
+   ],
+   [
+    "2027-01-02 03:29",
+    "claimed by helper-woods"
    ]
   ],
   "part": {

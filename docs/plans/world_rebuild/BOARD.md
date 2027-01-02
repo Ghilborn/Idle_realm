@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**222 of 256 done.** Of the other 34, 17 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 11.
+**222 of 256 done.** Of the other 34, 17 have a part that the owner approved and that is on GitHub (`+`), and 17 have no such mark (a guess: 15 hours). Claimed now: 2. Waiting for the owner: 0. Blocked or set aside: 12.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -132,7 +132,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [!+] | S4-02 | The trees of the realm | L | S4-01 | helper-woods | LEFT: light patches and day life belong to S4-05 |
 | [x] | S4-03 | Woods by the thousand | L | S4-02 | coordinator | done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at  |
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
-| [~+] | S4-05 | The forest floor | M | S4-03 | helper-woods | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
+| [!+] | S4-05 | The forest floor | M | S4-03 | helper-woods | LEFT: boulders that show their ore and shrink as they are mined; patches of moving light under the crowns by day. In: litter, fallen trunk, boughs, stumps, brambles |
 | [!+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: bridges (none is made; a ford or stepping stones come with the rivers), carts and traders on the road. In: shrine, milestone, signpost, standing stones (WaysideLayer, --only=beside), the waystone's arch (da427545, 'Waystone gate: Yes') |
 | [!+] | S4-07 | Water | L | S3-35 | helper-rocks | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |

@@ -3333,7 +3333,7 @@
   ]
  },
  "S4-05": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-woods",
   "since": "2027-01-02 03:27",
   "log": [
@@ -3348,6 +3348,10 @@
    [
     "2027-01-02 03:27",
     "Light patches v1 shown, waits for the owner; patch in parked/S4-05. The ore part belongs to helper-rocks."
+   ],
+   [
+    "2027-01-02 03:29",
+    "BLOCKED: Light patches v1 approved; waits for the coordinator to merge parked/S4-05 (on top of tree_ages_v1). The ore part belongs to helper-rocks."
    ]
   ],
   "part": {

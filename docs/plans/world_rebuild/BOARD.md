@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**227 of 259 done.** Of the other 32, 13 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 11.
+**227 of 259 done.** Of the other 32, 14 have a part that the owner approved and that is on GitHub (`+`), and 18 have no such mark (a guess: 17 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 11.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -185,7 +185,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S5-28 | The whole world is judged | L | S5-27, S5-25, S5-26, S5-15, S5-10, S5-37, S5-38, S5-39 | - |  |
 | [ ] | S5-29 | Release (owner approves) | M | S5-28 | - |  |
 
-## Stage 6 (107 of 108 done)
+## Stage 6 (107 of 108 done, 1 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -296,4 +296,4 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) | S | - | bake-2 | done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
 | [x] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
-| [~] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | coordinator | Varied homes approved ("Varied Street is approved"), they go in after the full tests; farm version 2 with the full-size wagon is being pictured |
+| [~+] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | coordinator | LEFT: the filled farm yards (sample, morning page of 2 January) |

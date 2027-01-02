@@ -6841,7 +6841,16 @@
    [
     "2027-01-02 04:13",
     "Varied homes approved (\"Varied Street is approved\"), they go in after the full tests; farm version 2 with the full-size wagon is being pictured"
+   ],
+   [
+    "2027-01-02 06:09",
+    "a part is approved and in, commit 453f5da4: \"Varied Street is approved; No, [the farm wagon is not sized correctly]; The wagon needs to face away from the house as well\". LEFT: the filled farm yards (sample, morning page of 2 January)"
    ]
-  ]
+  ],
+  "part": {
+   "commit": "453f5da4",
+   "words": "Varied Street is approved; No, [the farm wagon is not sized correctly]; The wagon needs to face away from the house as well",
+   "left": "the filled farm yards (sample, morning page of 2 January)"
+  }
  }
 }

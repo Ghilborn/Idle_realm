@@ -366,6 +366,14 @@ func in_shell() -> void:
 	step(0.0)
 
 
+## Other walls and another roof (HomeCoat).
+func in_coat(style: String) -> void:
+	for n: String in _parts:
+		var m := HomeCoat.material(style, id, plan, swap, n)
+		if m != null:
+			(_parts[n] as MeshInstance3D).material_override = m
+
+
 ## Its grey stone takes the hue of sandstone (DesertCastle).
 func in_sandstone() -> void:
 	for n: String in _parts:

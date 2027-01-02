@@ -272,6 +272,8 @@ func _put(h: Lot) -> void:
 				s.want_rim(h.b)
 			if DesertCastle.hues(h.b):
 				s.in_sandstone()
+			if HomeCoat.wears(h.b):
+				s.in_coat(String(h.b.coat))
 		"kit":
 			SetLibrary.hold(KitHouse.own_arrays(h.b))
 			var k := KitHouse.new()

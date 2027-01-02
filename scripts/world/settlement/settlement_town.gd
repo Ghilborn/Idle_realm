@@ -232,6 +232,7 @@ func _init(the_settlement: Settlement, the_name: String, village_tier: bool, peo
 	_make_tied_horses()
 	TownDressing.add(self)
 	HouseShapes.lay(self)
+	HomeCoat.deal(self)
 	DesertShapes.lay(self)
 	spawn_cell = _clear_spawn(settlement.spawn_cell())
 	if not is_village and BuildingShape.layout_version >= SettlementLayout.NEW_LOTS:

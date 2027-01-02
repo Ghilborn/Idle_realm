@@ -302,7 +302,7 @@ Left, and it changes no approved building:
 - The farms at a city's edge still come from the kit and not from the approved farmhouses and barns: `SettlementLayout._farmstead` calls `_add_building` without choosing a set. It changes what one sees, so the owner looks at it first.
 - The pictures of the old stations (layers 11 to 20 of `models_in`): no building uses them any more, about 6 MB of download. Best taken out together with the last work on the textures.
 - The bigger wagon in the yards (S3-11), approved on 1 January 2027: goes in.
-- Small faults of the hand-over, part 5: dots in an oak's crown at night (not seen in ten pictures of 1 January). Mended on 1 January: the hole in the canvas of `st_tent`, the window of the bog hut, the wall lamp at an empty plot. In the swamp cave `bog_broken_cart` and `bog_skull_sludge` have no 3D piece.
+- Small faults of the hand-over, part 5: dots in an oak's crown at night (not seen in ten pictures of 1 January). Mended on 1 January: the hole in the canvas of `st_tent`, the window of the bog hut, the wall lamp at an empty plot. Open: the catch sign shows a plain brown disc for a treasure chest (`catch_banner.gd`); a new picture goes to the owner first. In the swamp cave `bog_broken_cart` and `bog_skull_sludge` have no 3D piece.
 
 Left, and it waits for the owner's word:
 

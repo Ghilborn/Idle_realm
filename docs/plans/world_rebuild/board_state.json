@@ -3266,6 +3266,10 @@
    [
     "2027-01-02 01:05",
     "Felled trees v2 approved, patch parked/S4-02/felled_trees_v2.patch tested. v3 (palms, Joshua trees, swamp trees and mushrooms fall too) shown, waits for the owner; tree ages next."
+   ],
+   [
+    "2027-01-02 01:47",
+    "Felled trees v4 ready to merge: parked/S4-02/v4 (palms, Joshua trees, dead swamp trees fall; mushrooms are no wood; stumps fade). 91 tests passed on it alone. Tree ages next."
    ]
   ],
   "part": {

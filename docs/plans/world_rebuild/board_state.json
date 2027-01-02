@@ -3499,8 +3499,8 @@
   ]
  },
  "S4-10": {
-  "state": "blocked",
-  "by": "helper-woods",
+  "state": "open",
+  "by": "",
   "since": "2027-01-02 03:29",
   "log": [
    [
@@ -3526,6 +3526,10 @@
    [
     "2027-01-02 04:30",
     "BLOCKED: Sun shafts and butterflies v1 wait for the owner; patch in parked/S4-10."
+   ],
+   [
+    "2027-01-02 06:09",
+    "given back: finished by its helper, merged by the coordinator"
    ]
   ],
   "part": {

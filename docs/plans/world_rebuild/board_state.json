@@ -3556,9 +3556,9 @@
   ]
  },
  "S5-07": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-rocks",
+  "since": "2027-01-02 00:31",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3567,6 +3567,10 @@
    [
     "2027-01-01 07:52",
     "a part is approved and in, commit 7e6a024b: \"All mountains should be v6, with mountains in desert being same but sandstone hue\". LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: \"No snow\"). In: mountains, entrances of caves and mines, springs out of mountains"
+   ],
+   [
+    "2027-01-02 00:31",
+    "claimed by helper-rocks, ahead of its turn; the owner: \"You can also enlist up to 4 agents to help you finish off this rebuild.\""
    ]
   ],
   "part": {

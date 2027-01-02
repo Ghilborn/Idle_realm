@@ -4141,6 +4141,17 @@
    "left": "sandy rooms are not decided: a temple is shown first"
   }
  },
+ "S5-38": {
+  "state": "claimed",
+  "by": "helper-wildlife",
+  "since": "2027-01-02 04:46",
+  "log": [
+   [
+    "2027-01-02 04:46",
+    "claimed by helper-wildlife"
+   ]
+  ]
+ },
  "S6-001": {
   "state": "done",
   "by": "buildings",

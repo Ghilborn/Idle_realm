@@ -4293,13 +4293,17 @@
   ]
  },
  "S5-39": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-finds",
   "since": "2027-01-02 06:09",
   "log": [
    [
     "2027-01-02 06:09",
     "claimed by helper-finds"
+   ],
+   [
+    "2027-01-02 07:51",
+    "BLOCKED: sample v5 waits for the owner (parked/S5-39, review/night_0102/S5-39_rare_find)"
    ]
   ]
  },

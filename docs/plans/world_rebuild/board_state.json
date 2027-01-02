@@ -3262,6 +3262,10 @@
    [
     "2027-01-01 23:35",
     "helper-woods: felled trees v2 (tips over in 1.2 s, stump, chips, dust, young tree grows back) is a sample and waits for the owner; young, old and autumn trees in work. Nothing of it is on GitHub."
+   ],
+   [
+    "2027-01-02 01:05",
+    "Felled trees v2 approved, patch parked/S4-02/felled_trees_v2.patch tested. v3 (palms, Joshua trees, swamp trees and mushrooms fall too) shown, waits for the owner; tree ages next."
    ]
   ],
   "part": {

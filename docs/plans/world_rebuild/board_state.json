@@ -3976,9 +3976,9 @@
   }
  },
  "S5-23": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "coordinator-night",
+  "since": "2027-01-02 06:09",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3987,6 +3987,10 @@
    [
     "2027-01-02 03:37",
     "a part is approved and in, commit 780212f: \"also leave out level up, and the ghost look; Yes leave it out (things on the ground that shine)\". LEFT: leaves kicked up"
+   ],
+   [
+    "2027-01-02 06:09",
+    "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
    ]
   ],
   "part": {

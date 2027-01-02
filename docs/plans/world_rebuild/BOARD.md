@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**226 of 259 done.** Of the other 33, 14 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 3. Waiting for the owner: 0. Blocked or set aside: 11.
+**226 of 259 done.** Of the other 33, 14 have a part that the owner approved and that is on GitHub (`+`), and 19 have no such mark (a guess: 18 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 11.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -174,7 +174,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [+] | S5-20 | The first three homes | L | S5-19, S5-18 | - | LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them |
 | [+] | S5-21 | Villa, tower and keep | XL | S5-20 | - | LEFT: WAITS FOR THE OWNER to come back to the homes: sizes, lots, furniture, saves. In: all six homes approved, modelled and lit (S6-029 to S6-034), but shut on purpose (waits is True): do not open them |
 | [x] | S5-22 | Blows and spells (owner approves) | L | S4-14 | spells | approved by the owner: "Approved: 1. Flamestrike, 2. Fireball, 3. Blink, 4. Frost Wave, 5. Glow. No: none (31  |
-| [+] | S5-23 | The hero's own light and traces | M | S4-14 | - | LEFT: leaves kicked up |
+| [~+] | S5-23 | The hero's own light and traces | M | S4-14 | coordinator-night | LEFT: leaves kicked up |
 | [ ] | S5-24 | Every pose in the right place | L | S5-20, S3-05 | - |  |
 | [x] | S5-25 | Watch mode | M | S4-14, S3-35, S4-10 | coordinator | done, commit f167b21: WatchMode (--only=watch): starts after 40 s or from the eye button, no zoom and no photo |
 | [+] | S5-26 | Older phones and the size of the game | L | S4-14 | - | LEFT: at the very end: simpler shadows of houses and opened buildings ("Yes do this", before and after shown first), graveyards, forts, far trees, crops, the phone test. In: parts 1 to 4, squares from 229,000-273,000 to 164,000-194,000 triangles |

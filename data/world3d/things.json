@@ -109,7 +109,7 @@
 		"stall_hero_empty": [["st_stall", 0.0, 0.0, 0.0, 1.0], ["st_stall_flags", 0.0, 0.0, 0.0, 1.0], ["st_flag_market", -2.6, 1.25, 180.0, 0.9], ["st_flag_market", 2.6, 0.75, 0.0, 0.9]],
 		"lantern": [["st_street_light", 0.0, 0.0, 0.0, 1.0]],
 		"hay": [["st_hay_bale", 0.0, 0.0, 0.0, 1.0]],
-		"wagon": [["st_wagon_full", 0.0, 0.0, 0.0, 1.0]],
+		"wagon": [["st_wagon_full", 0.0, 0.0, 0.0, 1.45]],
 		"notice_board": [["st_message_board", 0.0, 0.0, 0.0, 1.0]],
 		"windmill": [["st_mill_tower", 0.0, 0.0, -90.0, 1.2], ["st_sacks", -1.85, 1.95, 25.0, 1.0], ["st_barrel", 2.0, -1.85, 0.0, 1.0]],
 		"scarecrow": [["st_scarecrow", 0.0, 0.0, 0.0, 1.0]],

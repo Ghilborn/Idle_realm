@@ -94,3 +94,9 @@ Said on 25 and 26 December. They still hold.
 | 21:00 | "Is the wagon at the farm sized correctly? Varied Street is approved" | It was not: the barn with the porch had it baked at six tenths. Full size and more room between house and barn, shown again. The varied homes go into every town |
 | 21:03 | "No, remove entirely" (the covered market, S5-32) | No covered market, for good. The trader's yards stay |
 | 21:06 | "Keep sand walls and clay tiles, no beams" (desert) | Sand walls inside and clay roof tiles in all desert buildings, no timber beams outside (S5-36) |
+| 21:30 | "Fill the bare grass too" (the farms, version 2) | The farms go in; the filled land round them is a sample on the morning's page |
+| 21:31 | "The wagon needs to face away from the house as well" | Its shafts point to the open yard, at the farms and in the towns' yards |
+| 21:48 | "Remove sunbeams from game, remove kicked leaves." | Both refused for good (S4-10, S5-23) |
+| 21:48 | "The sludge doesn't really look like it's bubbling. That and the mining cart look low quality" | The two swamp cave pieces get a version 2 (S5-02) |
+| 21:49 | "Butterflies approved." | In the game (S4-10) |
+| 21:50 | "I am going to bed, keep working through night and provide me with a review document artifact in the morning with yes/no buttons and open text for no to review and approve all work." | Samples of the night go onto one page |

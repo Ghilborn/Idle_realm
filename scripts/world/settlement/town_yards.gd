@@ -48,6 +48,7 @@ static func choose(town: SettlementTown) -> void:
 static func add(town: SettlementTown, taken: Dictionary) -> void:
 	if town.planting == null:
 		choose(town)
+	BarnWagon.lay(town)
 	var before: Array = []  # yards that stand: [middle, theme, enclosure]
 	for b: Dictionary in town.buildings:
 		if b.has("fenced"):
@@ -245,10 +246,33 @@ static func _put(town: SettlementTown, y: Dictionary, inner: Dictionary, name: S
 	var lies := spot.size.x > spot.size.y or spot.size.x == spot.size.y and (y.side as Vector2i).x == 0
 	var prop := {"cell": cell, "kind": "yard_thing", "x": middle.x, "z": middle.y, "pieces": t[3],
 		"turn": (0.0 if lies else 90.0) + (180.0 if t[2] > 0 and rng.randf() < 0.5 else 0.0) + (rng.randf() - 0.5) * float(t[2])}
+	if name == "wagon":
+		prop["turn"] = _hitched(spot, inner, y, float(prop.turn))
 	if (cfg().low as Array).has(name):
 		prop["low"] = true
 	town.props.append(prop)
 	return true
+
+
+## A wagon with its shafts to the open side: where more free ground lies before them, and of two alike where the gate is (the owner, 1 January 2027: "The
+## wagon needs to face away from the house as well").
+static func _hitched(spot: Rect2i, inner: Dictionary, y: Dictionary, turn: float) -> float:
+	var along := Vector2i(1, 0) if spot.size.x > spot.size.y else Vector2i(0, 1)
+	var best := turn
+	var most := -INF
+	for s: int in [1, -1]:
+		var out := along * s
+		var worth := -Vector2(y.gate).distance_to(Vector2(spot.get_center()) + Vector2(out) * 3.0) * 0.1
+		for side in 2:  # (the wagon is two cells wide)
+			var c := (spot.end - Vector2i.ONE if s > 0 else spot.position) + Vector2i(along.y, along.x) * (-side if s > 0 else side)
+			for k in range(1, 5):
+				if not inner.has(c + out * k) and c + out * k != y.gate:
+					break
+				worth += 1.0
+		if worth > most:
+			most = worth
+			best = rad_to_deg(atan2(out.x, out.y)) - 90.0  # (the thing itself is turned by 90: shafts to the east)
+	return best + fposmod(turn, 1.0)
 
 
 ## A free place of the yard for a thing, in a way that leaves the rest open to the gate; size ZERO: there is none.

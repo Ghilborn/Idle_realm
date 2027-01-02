@@ -274,6 +274,8 @@ func _put(h: Lot) -> void:
 					s.in_desert()
 			if DesertCastle.hues(h.b):
 				s.in_sandstone()
+			if String(h.b.set) in BarnWagon.SETS:
+				BarnWagon.dress(s.part_node(BarnWagon.PART))
 			if HomeCoat.wears(h.b):
 				s.in_coat(String(h.b.coat))
 		"kit":

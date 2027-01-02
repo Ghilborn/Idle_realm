@@ -44,6 +44,8 @@ static func key_for(seed_value: int, gen: WorldGenerator = null) -> Dictionary:
 	var ws := WorldGenerator.world_size if gen == null else gen._world_size
 	var key := {"v": CACHE_VERSION, "seed": seed_value, "scale": sc, "layout": BuildingShape.layout_version if gen == null else gen._layout_version,
 		"continent_version": cv, "world_size": ws, "data": _hash_of_data()}
+	if SettlementLayout.farms_of_sets():
+		key["farms"] = 1
 	if SetCatalogue.in_towns():
 		key["sets"] = hash(SetCatalogue.ids())  # (finished buildings have other doors: the ways to the services differ)
 	if HouseShapes.on():

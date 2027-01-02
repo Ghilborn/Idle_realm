@@ -4126,6 +4126,17 @@ func _strip(p: Vector2i, u: Vector2i, side: Vector2i, length: int, depth: int, r
 
 ## A farmstead by the road at `p`: a farmhouse and a barn side by side, set back from the
 ## road behind a strip of farmyard, with a drive out to the road.
+## A farm at the road: farmhouse and barn side by side. With the new view they are finished buildings (S6-108; the owner, 1 January 2027: "Do both"), taken in
+## turn so that neighbours differ, far enough apart for the wagon. --farmsets=0: as before, from the kit.
+static var farm_sets := -1
+
+
+static func farms_of_sets() -> bool:
+	if farm_sets < 0:
+		farm_sets = int(not "--farmsets=0" in OS.get_cmdline_user_args())
+	return farm_sets == 1 and BuildingShape.layout_version >= NEW_LOTS and SetCatalogue.in_towns()
+
+
 func _farmstead(p: Vector2i, u: Vector2i, side: Vector2i, ward: int, region_ok: Callable, rng: RandomNumberGenerator) -> bool:
 	var e := p
 	var k := 0
@@ -4141,12 +4152,27 @@ func _farmstead(p: Vector2i, u: Vector2i, side: Vector2i, ward: int, region_ok: 
 		hw = _size_of("farmhouse")[0].x
 		bw = _size_of("barn")[0].x
 		depth = maxi(_size_of("farmhouse")[1].x, _size_of("barn")[1].x)
-	var total := hw + 2 + bw
 	var f := DIRS.find(-side)
+	if farms_of_sets():
+		var roll := rng.randf()
+		for h in SetCatalogue.choices("farmhouse", DIR_NAMES[f], e, _sets_used, roll, "desert" if site.desert else ""):
+			for b in SetCatalogue.choices("barn", DIR_NAMES[f], e, _sets_used, roll, "desert" if site.desert else ""):
+				if _farm_at(e, u, side, f, ward, region_ok, [SetCatalogue.rect_for(h, "S"), h], [SetCatalogue.rect_for(b, "S"), b]):
+					return true
+		return false
+	return _farm_at(e, u, side, f, ward, region_ok, [Vector2i(hw, depth), ""], [Vector2i(bw, depth), ""])
+
+
+## house, barn: [frontage and depth, the finished building or ""].
+func _farm_at(e: Vector2i, u: Vector2i, side: Vector2i, f: int, ward: int, region_ok: Callable, house_of: Array, barn_of: Array) -> bool:
+	var hw: int = house_of[0].x
+	var bw: int = barn_of[0].x
+	var gap := 2 if barn_of[1] == "" else 7 if barn_of[1] in BarnWagon.SETS else 4  # (finished ones: no roof reaches into another, and the wagon stands free)
+	var total := hw + gap + bw
 	for o in range(1, 7):
 		var a := e + side * o - u * (total / 2)
-		var house := _rect_of(a, a + u * (hw - 1) + side * (depth - 1))
-		var barn := _rect_of(a + u * (hw + 2), a + u * (total - 1) + side * (depth - 1))
+		var house := _rect_of(a, a + u * (hw - 1) + side * (int(house_of[0].y) - 1))
+		var barn := _rect_of(a + u * (hw + gap), a + u * (total - 1) + side * (int(barn_of[0].y) - 1))
 		if not _field_ok(house, region_ok) or not _field_ok(barn, region_ok):
 			continue
 		var lvl := height[idx(a)]
@@ -4182,8 +4208,12 @@ func _farmstead(p: Vector2i, u: Vector2i, side: Vector2i, ward: int, region_ok: 
 			district[i] = ward + 1
 		for i in drive:
 			kind[i] = Kind.SIDE
-		_add_building({"rect": house, "door": a + u * (hw / 2), "facing": f}, ward, "farmhouse", 2, false)
-		_add_building({"rect": barn, "door": a + u * (hw + 2 + bw / 2), "facing": f}, ward, "barn", 1, false)
+		for one: Array in [[house, a + u * (hw / 2), "farmhouse", 2, house_of[1]], [barn, a + u * (hw + gap + bw / 2), "barn", 1, barn_of[1]]]:
+			var placed := {"rect": one[0], "door": one[1], "facing": f}
+			if one[4] != "":
+				placed["set"] = one[4]
+				placed["door"] = SetCatalogue.door_at(one[4], DIR_NAMES[f], one[0])
+			_add_building(placed, ward, one[2], one[3], false)
 		return true
 	return false
 

@@ -3499,7 +3499,7 @@
   ]
  },
  "S4-10": {
-  "state": "claimed",
+  "state": "done",
   "by": "coordinator-night",
   "since": "2027-01-02 06:09",
   "log": [
@@ -3534,6 +3534,10 @@
    [
     "2027-01-02 06:09",
     "claimed by coordinator-night"
+   ],
+   [
+    "2027-01-02 06:09",
+    "done, commit f9ba3fa9: Butterflies approved and in; sunbeams refused ('Remove sunbeams from game'), birds and deer moved to S5-38. whole suite 650 of 650 on f91a08bd with it in, pictures seen by the owner"
    ]
   ],
   "part": {

@@ -3705,6 +3705,10 @@
    [
     "2027-01-02 06:43",
     "moving sand, dust devils and sandstorm handed in for the owner's review page (night_0102/S5-04_*, parked/S5-04); heat shimmer off, not shown. Found: the picture's depth texture is empty with MSAA (Medium up) here, so fx_weather_mist of S4-09 may draw nothing: see parked/S5-04/README.md"
+   ],
+   [
+    "2027-01-02 10:19",
+    "helper-desert, 2 Jan 10:25 UTC: fourth sample, trembling hot air (review/night_0102/S5-04_heat_shimmer), High and up; in parked/S5-04/change.patch but off, parked/S5-04/heat switches it on. Waits for the owner's yes."
    ]
   ],
   "part": {

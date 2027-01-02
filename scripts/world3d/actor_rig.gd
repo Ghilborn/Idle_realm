@@ -24,7 +24,7 @@ const CLIP_MAP := {
 	"hammer": "hammer",
 	"shoot": "shoot",
 	"focus": "focus",
-	"fish": "fish",
+	"fish": "fish_cast",  # (the clip "fish", retimed: CAST)
 	"fish_wait": "fish_wait",
 	"fish_nibble": "fish_nibble",
 	"fish_fight": "fish_fight",
@@ -33,6 +33,9 @@ const CLIP_MAP := {
 }
 
 const LOOP_ANIMS := ["stance", "walk", "run", "fish_wait", "fish_carry"]
+
+## The throw of the fishing line is the clip "fish" with its back swing slowed down: [seconds in the clip, seconds in the throw], the rod highest at the second.
+const CAST := [[0.0, 0.0], [0.083, 0.42], [0.10, 0.56], [0.29, 0.78], [0.5833, 1.25]]
 
 ## Per-item local rotation (degrees) on the BoneAttachment3D hand/back socket.
 const ITEM_ROTATIONS := {
@@ -206,9 +209,26 @@ func _configure_loops() -> void:
 		var clip := String(CLIP_MAP.get(kind, ""))
 		if _anim_player.has_animation(clip):
 			_anim_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_slow_cast()
 	for extra: String in ["shield_stance", "shield_walk", "shield_run"]:
 		if _anim_player.has_animation(extra):
 			_anim_player.get_animation(extra).loop_mode = Animation.LOOP_LINEAR
+
+
+func _slow_cast() -> void:
+	if not _anim_player.has_animation("fish") or _anim_player.has_animation("fish_cast"):
+		return
+	var clip: Animation = _anim_player.get_animation("fish").duplicate()
+	clip.length = CAST[-1][1]
+	clip.loop_mode = Animation.LOOP_NONE
+	for t in clip.get_track_count():
+		for k in range(clip.track_get_key_count(t) - 1, -1, -1):
+			var at := clip.track_get_key_time(t, k)
+			for i in range(1, CAST.size()):
+				if at <= CAST[i][0] or i == CAST.size() - 1:
+					clip.track_set_key_time(t, k, remap(minf(at, CAST[-1][0]), CAST[i - 1][0], CAST[i][0], CAST[i - 1][1], CAST[i][1]))
+					break
+	_anim_player.get_animation_library("").add_animation("fish_cast", clip)
 
 
 func _clear_mounted() -> void:
@@ -634,7 +654,7 @@ func play_anim(kind: String, speed: float = -1.0) -> void:
 	if _current_kind == kind and _anim_player.is_playing():
 		return
 	_current_kind = kind
-	_anim_player.play(mapped, 0.12)
+	_anim_player.play(mapped, 0.25 if kind == "fish" else 0.12)
 
 
 func _find_bone(bone_name: String) -> int:

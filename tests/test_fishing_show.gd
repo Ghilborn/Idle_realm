@@ -175,6 +175,9 @@ func hero_presentation() -> void:
 	var tips_ok := true
 	var started := [0, 0]  # behaviours begun in waiting, in other phases
 	var hooked: Array = []
+	var was := ""  # the line's state before
+	var throws := 0
+	var no_throw := 0
 	for i in 3000:
 		hero.step(0.1)
 		var show: FishingShow = hero._fish_show
@@ -189,8 +192,13 @@ func hero_presentation() -> void:
 			continue
 		var ph := hero.fish_phase
 		if hero.state == Walker.State.WORKING and ph != "idle":
-			var want := ph if ph in ["waiting", "nibble", "fighting", "caught"] else "carried"
+			var want := ph if not hero._throws() and ph in ["waiting", "nibble", "fighting", "caught"] else "carried"
 			seen[line.state] = true
+			if line.state != was:  # (owner 2027-01-01: he has to cast again after a catch)
+				if was in ["caught", "fighting"] and line.state in ["waiting", "nibble"]:
+					no_throw += 1
+				throws += int(was == "carried" and line.state == "waiting" and hero._work_anim == "fish")
+				was = line.state
 			_check(line.state == want, "line state %s matches the phase %s" % [line.state, ph])
 			var tip_for: Vector2 = FishingShow.rod_tip_of(hero._sprite, hero.female)  # (read off the drawn rod, whatever the pose)
 			if tip_for == Vector2.INF:
@@ -203,6 +211,7 @@ func hero_presentation() -> void:
 				banners += 1
 			elif hero.fish_result == "escaped" and b.escaped:
 				escapes += 1
+	_check(no_throw == 0 and throws >= 3 and throws >= hero._session_swings - 1, "each of %d casts is thrown out anew: %d throws, %d without" % [hero._session_swings, throws, no_throw])
 	_check(tips_ok, "the line's tip is the rod tip for the facing and pose, in every state")
 	for s in ["waiting", "nibble", "fighting", "caught"]:
 		_check(seen.has(s), "the line was in state %s (saw %s)" % [s, seen.keys()])

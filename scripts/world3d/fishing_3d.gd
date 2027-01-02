@@ -2,8 +2,8 @@ class_name Fishing3D
 extends WorldLayer3D
 ## The hero's line and float (S5-09): a thin line in the light of the day from the end of his rod to a cork float that rides the water. He throws it out in a bow, it sends its
 ## ripples over the real water (the field of WakeLayer, aboard that of the boat), dips at a nibble, and when a fish fights it goes under and tears about, the line taut, with
-## spray where it runs. The game says what happens (FishingLine, whose flat picture is hidden); only how it looks is made here. On the boat only (the owner approved it there, in the boat's clip, 1 January 2027);
-## on land the flat line stays until he has seen a sample: --fishing3d=1 shows it there too, --fishing3d=0 nowhere.
+## spray where it runs. The game says what happens (FishingLine, whose flat picture is hidden); only how it looks is made here. On the boat and on land;
+## --fishing3d=1 shows it on the boat only, --fishing3d=0 nowhere.
 
 const BITS := 22  # of the line
 const SIZE := 1.5  # of the float: as large as it must be to be seen from up here
@@ -39,7 +39,7 @@ var _held := false
 static func wanted() -> bool:
 	if on < 0:
 		var args := OS.get_cmdline_user_args()
-		on = 0 if not World3DView.wanted() or "--fishing3d=0" in args else 2 if "--fishing3d=1" in args else 1
+		on = 0 if not World3DView.wanted() or "--fishing3d=0" in args else 1 if "--fishing3d=1" in args else 2
 	return on >= 1
 
 
@@ -61,6 +61,26 @@ func setup(the_view: World3DView) -> void:
 	_line.custom_aabb = AABB(Vector3(-4096, -64, -4096), Vector3(8192, 128, 8192))
 	_line.visible = false
 	add_child(_line)
+	RenderingServer.frame_pre_draw.connect(_late)
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_late):
+		RenderingServer.frame_pre_draw.disconnect(_late)
+
+
+## The body moves after the layers have taken their step: right before the picture is drawn the line is tied to where the rod ends now (while he throws it that is a hand's breadth).
+func _late() -> void:
+	if _line == null or not _line.visible or not is_inside_tree():
+		return
+	var l := hero._fishing_line
+	var tip := _tip()
+	if l == null or not is_instance_valid(l) or tip == Vector3.INF:
+		return
+	if l.state == "carried":
+		_at = _hung(tip)
+		_float.position = _at
+	_draw_line(tip, l)
 
 
 func step(delta: float) -> void:

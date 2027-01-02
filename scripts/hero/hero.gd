@@ -138,7 +138,9 @@ var _fish_show: FishingShow
 var _fish_wobble := Vector2.ZERO  # the fight's shake now added to the sprite's position
 var _fish_move_cd := 0.0
 var catch_banner: CatchBanner  # the catch moment in play (null when none)
-var _strike_left := 0.0  # seconds left of the strike pose after a bite
+const CAST_SECONDS := 1.25  # of throwing the line out (ActorRig.CAST), always over before a fish can nibble
+const CAST_LETS_GO := 0.70  # ... and when the line flies
+var _strike_left := 0.0  # seconds left of the strike pose after a bite, or of throwing the line out
 var _last_biome := -1
 var _bag_full_logged := false
 var dev_mode := false
@@ -1273,6 +1275,9 @@ func _start_cast() -> bool:
 	fish_caught_id = ""
 	_session_swings += 1
 	_wear_tool("fishing")
+	if visual != null and is_instance_valid(visual) and away.is_empty():  # he throws the line out anew, after every catch too (owner 2027-01-01)
+		_work_anim = "fish"
+		_strike_left = CAST_SECONDS
 	return true
 
 
@@ -1297,6 +1302,10 @@ func _fish_tick(delta: float) -> void:
 			"escaped":
 				work_message.emit("The fish got away.")
 				_end_cast("escaped")
+
+
+func _throws() -> bool:  # the rod still swings back: the line hangs from it
+	return _work_anim == "fish" and _strike_left > CAST_SECONDS - CAST_LETS_GO
 
 
 func _end_cast(result: String) -> void:
@@ -4018,7 +4027,7 @@ func _fishing_fx_step(delta: float) -> void:
 		_fishing_line.set_state("carried")
 		return
 	var phase := fish_phase
-	_fishing_line.set_state(phase if phase in ["waiting", "nibble", "fighting", "caught"] else "carried")
+	_fishing_line.set_state(phase if not _throws() and phase in ["waiting", "nibble", "fighting", "caught"] else "carried")
 	if _fish_show == null or not is_instance_valid(_fish_show):
 		_fish_show = FishingShow.new()
 		_fish_show.auto_step = false

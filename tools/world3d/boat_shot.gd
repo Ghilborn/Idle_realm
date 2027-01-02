@@ -2,10 +2,11 @@ extends SceneTree
 ## Pictures of the hero's boat under way in the running game (S5-09), day and night, with triangles and draws:
 ##   bash tools/world3d/boat_shot.sh OUT --seed=7 --at=3,14 --hour=14,22        OUT_s3_h14.png ...: so many seconds after he goes aboard
 ##   SHOT_FPS=20 SIZE=540x960 bash tools/world3d/boat_shot.sh OUT --at=12 --hour=14 --film=100      OUT_s12_h14_f000.jpg ...: every picture a 20th of a second of the game
-##   --at=fish+5   5 seconds into the fishing; --at=back+3 on the way home; --at=before on the plank. --step, --sharp, --hud as shot_game.gd; --boat3d=0 the game without it
+##   --at=fish+5   5 seconds into the fishing (--until=nibble|fighting|caught: until that happens); --at=back+3 on the way home; --at=before on the plank. --step, --sharp, --hud as shot_game.gd; --boat3d=0 the game without it
 
 var _o := {"seed": "7", "hour": "14", "step": "2", "hud": "0", "sharp": "1", "at": "3", "out": "/tmp/boat", "film": "0", "zoom3d": "1"}
 var _gone := 0.0
+var _shore := false
 var _m: Node
 var _hero: Hero
 var _view: World3DView
@@ -31,6 +32,9 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	_hero.set_process(false)
 	_view.set_process(false)
+	if str(_o.at).begins_with("shore"):
+		await _ashore()
+		return
 	var trip := {}
 	for pier: Dictionary in _m.generator.town.piers():
 		for bi in (pier.berths as Array).size():
@@ -43,6 +47,8 @@ func _run() -> void:
 	print("SHOT TRIP embark %s berth %s axis %s rect %s, %d cells to %s" % [trip.embark, trip.berth, trip.axis, trip.rect, trip.path.size(), trip.cast], " first ", trip.path.slice(0, 10))
 	_hero.teleport(trip.embark)
 	_hero.bag.add("fishing_rod")
+	if _o.has("skill"):  # --skill=100: whatever bites is landed
+		_hero.skills.values["fishing"] = float(_o.skill)
 	_hour(str(_o.hour).get_slice(",", 0))
 	await _stand()
 	for at in str(_o.at).split(","):
@@ -65,6 +71,52 @@ func _hour(h: String) -> void:
 	_view.hour = -1.0
 
 
+## --at=shore+3 with START=shore: he fishes from the land where the game put him (--spot=N: the Nth such place on), 3 seconds in, or until --until.
+func _ashore() -> void:
+	_shore = true
+	var gen: WorldGenerator = _m.generator
+	var left := int(_o.get("spot", "0"))
+	var found: Array = []
+	for r in range(0, 90):
+		for c: Vector2i in _m._ring(_hero.cell, r):
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var open := gen.is_walkable(c)
+				for far in [1, 2, 3, 4]:
+					open = open and Gathering.kind_at(gen, c + d * far) == "fishing"
+				if found.is_empty() and open:
+					if left == 0:
+						found = [c, d]
+					left -= 8 if left > 0 else 0
+					left = maxi(left, 0)
+		if not found.is_empty():
+			break
+	var at: Vector2i = found[0]
+	_hero.teleport(at)
+	_hero.bag.add("fishing_rod")
+	if _o.has("skill"):  # --skill=100: whatever bites is landed
+		_hero.skills.values["fishing"] = float(_o.skill)
+	_hour(str(_o.hour).get_slice(",", 0))
+	_m.world.on_hero_moved(_hero.cell, _hero.reveal_radius())
+	await _stand()
+	_hero._start(_hero.brain._plan(Brain.Act.FISH, at, at + found[1], 1.0, "fishing", [] as Array[String], 60.0, "swing"))
+	for i in 200:
+		if _hero.state == Hero.State.WORKING:
+			break
+		_tick()
+	print("SHOT FISHES from %s towards %s, state %d, %s" % [at, found[1], _hero.state, WorldGenerator.BIOME_KEYS[gen.biome_at(at)]])
+	for h in str(_o.hour).split(","):
+		_hour(h)
+		for i in int(float(str(_o.at).get_slice("+", 1)) * 30.0):
+			_tick()
+		for i in 9000:
+			if not _o.has("until") or _hero.fish_phase == _o.until:
+				break
+			_tick()
+		await _stand()
+		await _shoot("%s_shore_h%s" % [_o.out, h], "shore", h)
+	quit()
+
+
 ## The game goes on without being drawn, in steps of a 30th of a second.
 func _go_on(at: String) -> void:
 	var v := _hero.voyage
@@ -80,13 +132,19 @@ func _go_on(at: String) -> void:
 		until = _gone + float(at.get_slice("+", 1))
 	while _gone < until and _hero.voyage != null:
 		_tick()
+	if _o.has("until"):  # --at=fish+3 --until=nibble: goes on until that happens
+		for i in 9000:
+			if _hero.voyage == null or _hero.fish_phase == _o.until:
+				break
+			_tick()
 
 
 func _tick(t := 1.0 / 30.0) -> void:
 	var was := _hero.clock
-	if _hero.voyage != null:
+	if _hero.voyage != null or _shore:
+		_hero._work_left = maxf(_hero._work_left, 30.0) if _shore else _hero._work_left
 		_hero.step(t)
-		if _hero.voyage == null:
+		if _hero.voyage == null and not _shore:
 			print("SHOT ASHORE after %.1f s, plan %s" % [_gone, _hero.plan])
 	_hero.life.day_offset -= _hero.clock - was  # (the hour stands still)
 	_gone += t

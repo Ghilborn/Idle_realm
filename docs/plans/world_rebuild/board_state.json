@@ -3646,12 +3646,16 @@
    [
     "2027-01-02 01:57",
     "line and float in 3D: sample v1 waits for the owner; parked/S5-09-line (after the boat)"
+   ],
+   [
+    "2027-01-02 02:13",
+    "a part is approved and in, commit 10284e70: \"Approve the boat\". LEFT: the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows"
    ]
   ],
   "part": {
-   "commit": "16410a7b",
-   "words": "Fishing: Yes",
-   "left": "the boat the hero takes out is not drawn in 3D; its wake, oars and lantern; line and float are drawn flat"
+   "commit": "10284e70",
+   "words": "Approve the boat",
+   "left": "the line and the float on land have to be shown first (on the boat they are in); the sail stays full while he rows"
   }
  },
  "S5-10": {

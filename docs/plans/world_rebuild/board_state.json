@@ -3582,13 +3582,17 @@
   }
  },
  "S5-04": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-desert",
+  "since": "2027-01-02 04:04",
   "log": [
    [
     "2026-12-30 22:10",
     "a part is approved and in, commit 7bf09b9: \"Approved (review page, 28 December: sand and dunes, version 5)\". LEFT: moving sand, dust devils, sandstorm and heat shimmer: nothing of it was found in the code"
+   ],
+   [
+    "2027-01-02 04:04",
+    "claimed by helper-desert, ahead of its turn; the owner: \"If you or the helper finish phase 3 & 4 tasks you can work on phase 5\""
    ]
   ],
   "part": {

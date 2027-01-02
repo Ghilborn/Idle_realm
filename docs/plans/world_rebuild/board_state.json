@@ -3278,6 +3278,10 @@
    [
     "2027-01-02 02:13",
     "a part is approved and in, commit 7acee3ea: \"Approve felled trees; Mushroom trees are not choppable. The rest look good. Also have stump fade out; Approved\". LEFT: young, old and autumn looks of each kind"
+   ],
+   [
+    "2027-01-02 02:53",
+    "Tree ages v1 approved; patch ready in parked/S4-02/tree_ages_v1 on the newest world3d, 179,313 triangles, 78 tests passed."
    ]
   ],
   "part": {

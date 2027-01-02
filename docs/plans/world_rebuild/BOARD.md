@@ -296,4 +296,4 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S6-105 | Final light: `ship_tee` (Shipwright, three wings) | S | - | bake-2 | done, commit e14325cd: light picture 39% in use, 15 min; gate and 14 building tests passed. Looked: Same house |
 | [x] | S6-106 | Final light: `sword_long` (Warriors' guild, long hall) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
 | [x] | S6-107 | Final light: `sword_tee` (Warriors' guild, entrance bay) | S | - | bake-2 | done, commit 4052d7d0: light picture 32% in use, 21 min; gate and 14 building tests passed. Looked: Baked with |
-| [~] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | coordinator | claimed by coordinator |
+| [~] | S6-108 | All buildings are lit: the last look | M | 107 tasks, S6-001 to S6-107 | coordinator | Varied homes approved ("Varied Street is approved"), they go in after the full tests; farm version 2 with the full-size wagon is being pictured |

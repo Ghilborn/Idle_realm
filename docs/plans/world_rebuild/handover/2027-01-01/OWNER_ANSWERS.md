@@ -100,3 +100,4 @@ Said on 25 and 26 December. They still hold.
 | 21:48 | "The sludge doesn't really look like it's bubbling. That and the mining cart look low quality" | The two swamp cave pieces get a version 2 (S5-02) |
 | 21:49 | "Butterflies approved." | In the game (S4-10) |
 | 21:50 | "I am going to bed, keep working through night and provide me with a review document artifact in the morning with yes/no buttons and open text for no to review and approve all work." | Samples of the night go onto one page |
+| 23:59 | "All approved, I assume the number of fish in each body of water would be much less in game and those review clips has so many only for review purposes?" (river, lake, swamp and oasis fish, the four pieces of the fish page) | S5-37: in, with far fewer fish than in the clips (at most 6 in view). The sea fish are not shown yet |

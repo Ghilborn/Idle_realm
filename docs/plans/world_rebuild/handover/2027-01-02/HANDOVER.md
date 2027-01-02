@@ -49,12 +49,11 @@ Each lies packed in the project folder `world3d/parked/`, with a README, and com
 | Broken cart and bubbling sludge of the swamp cave, version 2 | S5-02 | `parked/S5-02/S5-02_v2.patch`; then S5-02 is done and S5-03 can start |
 | Desert taverns without timber beams | S5-36 | then only the last look at a whole desert city and village |
 | Moving sand, dust devils, sandstorm | S5-04 | |
-| The five river fish and a river full of them | S5-37 | then the other 25 kinds and waters |
+| The sea fish (S5-37): not made yet; river, lake, swamp and oasis fish are approved (1 January, 23:59) and go in with at most 6 in view | S5-37 | then the shores and the sea |
 | Calm animals: deer, moose, goats, wild turkeys, ducks, vultures | S5-38 | `parked/S5-38` |
 
 ### Free to start, one sample first
 - **S5-39** a new show for a rare find. Things on the ground do not shine.
-- **S5-37** the other fish and waters, after the yes to the first five.
 - **S5-03** the swamp as a signature place, after S5-02.
 
 ### Waits for the owner to bring it up

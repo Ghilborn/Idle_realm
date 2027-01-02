@@ -3389,9 +3389,9 @@
   }
  },
  "S4-06": {
-  "state": "blocked",
-  "by": "",
-  "since": "",
+  "state": "done",
+  "by": "coordinator-night",
+  "since": "2027-01-02 06:10",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3404,6 +3404,18 @@
    [
     "2027-01-02 04:34",
     "a part is approved and in, commit 5bb647cf: \"Trader approved, just make sure there are random colors assigned to the horse and wagon canopy\". LEFT: see the task"
+   ],
+   [
+    "2027-01-02 06:10",
+    "given back: nothing is left but its weight, which belongs to the speed work at the end"
+   ],
+   [
+    "2027-01-02 06:10",
+    "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
+   ],
+   [
+    "2027-01-02 06:10",
+    "done, commit 5bb647cf: Traders, things beside the roads and the waystone's arch approved and in. No bridges: the owner wants wide rivers crossed at shallows only. whole suite 650 of 650 on f91a08bd with it in"
    ]
   ],
   "part": {
@@ -3413,9 +3425,9 @@
   }
  },
  "S4-07": {
-  "state": "blocked",
-  "by": "helper-rocks",
-  "since": "2027-01-01 22:23",
+  "state": "done",
+  "by": "coordinator-night",
+  "since": "2027-01-02 06:10",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3460,6 +3472,18 @@
    [
     "2027-01-02 02:13",
     "a part is approved and in, commit d50334f8: \"Waterfalls approved\". LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end"
+   ],
+   [
+    "2027-01-02 06:10",
+    "given back: nothing is left but its weight, which belongs to the speed work at the end"
+   ],
+   [
+    "2027-01-02 06:10",
+    "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
+   ],
+   [
+    "2027-01-02 06:10",
+    "done, commit d50334f8: Ponds, sea, rivers, falls, mouths and the falls' hills approved and in. Its weight (210,000 triangles with two falls) goes to S3-33 and S5-26. whole suite 650 of 650 on f91a08bd with it in"
    ]
   ],
   "part": {
@@ -3547,9 +3571,9 @@
   }
  },
  "S4-11": {
-  "state": "blocked",
-  "by": "helper-rocks",
-  "since": "2027-01-01 23:20",
+  "state": "done",
+  "by": "coordinator-night",
+  "since": "2027-01-02 06:10",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3566,6 +3590,18 @@
    [
     "2027-01-02 00:35",
     "REFUSED by the owner (2 January): \"I don't want ore rocks. Remove this work\". All of it is out, nothing of it reached GitHub; mining above ground stays as it was. Never make it again."
+   ],
+   [
+    "2027-01-02 06:10",
+    "given back: nothing is left but its weight, which belongs to the speed work at the end"
+   ],
+   [
+    "2027-01-02 06:10",
+    "claimed by coordinator-night"
+   ],
+   [
+    "2027-01-02 06:10",
+    "done, commit b1c8222b: All twelve plants and the fishing spots approved and in; ore rocks refused for good. whole suite 650 of 650 on f91a08bd with it in"
    ]
   ],
   "part": {
@@ -3692,9 +3728,9 @@
   ]
  },
  "S5-07": {
-  "state": "blocked",
-  "by": "helper-rocks",
-  "since": "2027-01-02 00:31",
+  "state": "done",
+  "by": "coordinator-night",
+  "since": "2027-01-02 06:10",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3719,6 +3755,18 @@
    [
     "2027-01-02 04:34",
     "a part is approved and in, commit fda56146: \"Mined hollows approved as is\". LEFT: see the task"
+   ],
+   [
+    "2027-01-02 06:10",
+    "given back: nothing is left but its weight, which belongs to the speed work at the end"
+   ],
+   [
+    "2027-01-02 06:10",
+    "claimed by coordinator-night, ahead of its turn; the owner: \"keep working through night\""
+   ],
+   [
+    "2027-01-02 06:10",
+    "done, commit fda56146: Mountains, entrances, springs and mined hollows approved and in; no snow caps. Weight beside a mine goes to S3-33 and S5-26. whole suite 650 of 650 on f91a08bd with it in"
    ]
   ],
   "part": {
@@ -4193,6 +4241,10 @@
    [
     "2027-01-02 06:09",
     "a part is approved and in, commit 8ec2e337: \"Keep sand walls and clay tiles, no beams\". LEFT: the last look at a whole desert city and village; the tavern without beams lies on the morning page of 2 January"
+   ],
+   [
+    "2027-01-02 06:19",
+    "night review: tavern version 2 handed in (gable boards in clay, whole house, day and night)"
    ]
   ],
   "part": {

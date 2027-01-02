@@ -4,7 +4,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 
 **How to read it** (1 January 2027). Speed, the phone and random checks of whole regions come at the very end by the owner's word (S3-33, S3-34, S4-13, S5-26, S5-28), so they keep no other task open. All buildings are approved; their final light is stage 6, one task for each building, guide `BAKING.md`, and S6-108 is the last look. `[!]` S5-14, S5-17, S5-31 and S5-33 are set aside by the owner: leave them. All open items in one list, with what waits for the owner: `handover/2027-01-01/HANDOVER.md`, part 3.
 
-**227 of 259 done.** Of the other 32, 14 have a part that the owner approved and that is on GitHub (`+`), and 18 have no such mark (a guess: 17 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 11.
+**231 of 259 done.** Of the other 28, 10 have a part that the owner approved and that is on GitHub (`+`), and 18 have no such mark (a guess: 17 hours). Claimed now: 4. Waiting for the owner: 0. Blocked or set aside: 7.
 
 `[x]` done: on GitHub and approved. `[+]` a part is approved and in, the last column says what is LEFT. `[~]` claimed (`[~+]` with a part in), `[?]` waiting for the owner, `[!]` blocked or set aside, `[ ]` open (ready when everything it needs is done).
 
@@ -124,7 +124,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [ ] | S3-34 | The art critic walks the world | L | S3-33, S3-14, S3-15, S3-16, S3-17, S3-18, S3-19, S3-20, S3-21, S3-22, S3-23, S3-25, S3-26, S3-28, S3-29, S3-30, S3-31, S3-09, S3-36 | - |  |
 | [ ] | S3-35 | The new world becomes the game (owner approves) | M | S3-34 | - |  |
 
-## Stage 4 (7 of 13 done, 5 more in part)
+## Stage 4 (10 of 13 done, 2 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -133,16 +133,16 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S4-03 | Woods by the thousand | L | S4-02 | coordinator | done, commit 6cef2249: WoodLayer (--wood3d=0 = off): a giant oak, birch rims, 130,000 to 174,000 triangles at  |
 | [x] | S4-04 | Grass you wade through | L | S3-35 | coordinator | done, commit 39fc36e: Grass3D: lawn, meadow and tall grass, wind, blades bend at the hero's legs, few flowers  |
 | [x] | S4-05 | The forest floor | M | S4-03 | coordinator-night | done, commit ee595df5: Light patches approved and in; no ore rocks above ground (the owner). whole suite 650 o |
-| [!+] | S4-06 | Roads, bridges and waystones | L | S3-35 | - | LEFT: see the task |
-| [!+] | S4-07 | Water | L | S3-35 | helper-rocks | LEFT: its weight (210,000 triangles in the view with two falls) belongs to the speed work at the end |
+| [x] | S4-06 | Roads, bridges and waystones | L | S3-35 | coordinator-night | done, commit 5bb647cf: Traders, things beside the roads and the waystone's arch approved and in. No bridges: t |
+| [x] | S4-07 | Water | L | S3-35 | coordinator-night | done, commit d50334f8: Ponds, sea, rivers, falls, mouths and the falls' hills approved and in. Its weight (210 |
 | [x] | S4-08 | Heights in the country | L | S4-05 | coordinator | done, commit 39fc36e: Rolling hills, rocky ledges, sunken water, slower uphill (the owner's 14 answers of 25 D |
 | [x] | S4-09 | Weather | M | S4-04, S4-07 | coordinator | done, commit 98c949e8: Weather3D: clear, cloudy, mist, rain, storm, tree wind, rings on water; tests/test_w3_w |
 | [x] | S4-10 | Light and life in the wild | M | S4-03, S4-04 | coordinator-night | done, commit f9ba3fa9: Butterflies approved and in; sunbeams refused ('Remove sunbeams from game'), birds and  |
-| [!+] | S4-11 | Things to gather | M | S4-04 | helper-rocks | LEFT: ore rocks above ground with a glint by kind that shrink as they are mined (as S4-05). In: all twelve plants (the first three: 'Wild berries: Yes'), fishing spots ('Fishing: Yes', 16410a7b) |
-| [+] | S4-13 | The meadow is judged | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
+| [x] | S4-11 | Things to gather | M | S4-04 | coordinator-night | done, commit b1c8222b: All twelve plants and the fishing spots approved and in; ore rocks refused for good. wh |
+| [+] | S4-13 | The meadow is judged **ready** | L | S4-05, S4-06, S4-08, S4-09, S4-10, S4-11 | - | LEFT: a second random check with the great rivers in; graveyards weigh 463,000 to 778,000 triangles (measured, handover/2027-01-01/parked/README.md); the phone test at the very end. In: 139 random places judged (critic_meadow.md), five faults mended |
 | [ ] | S4-14 | The owner walks in the forest (owner approves) | S | S4-13 | - |  |
 
-## Stage 5 (16 of 38 done, 8 more in part)
+## Stage 5 (17 of 38 done, 7 more in part)
 
 | | Task | What | Size | Needs | Who | Last word |
 |---|---|---|---|---|---|---|
@@ -158,7 +158,7 @@ Made by `board.py`; do not edit by hand. The instructions are in `GUIDE.md` and 
 | [x] | S5-34 | Desert trades and city walls from the kit | L | S5-30 | coordinator | done, commit 2f08c99: Types in data/world3d/desert_shapes.json; 13 kinds of goods outside the shops. City wall |
 | [!+] | S5-36 | Desert cities (owner approves) | L | S5-05, S5-34 | helper-desert | LEFT: the last look at a whole desert city and village; the tavern without beams lies on the morning page of 2 January |
 | [x] | S5-06 | Beach and surf | L | S4-14 | coordinator | done, commit 2cbc4260: Open sea, breakers, sand that slopes into the water, kelp, driftwood, shells (Water3D,  |
-| [!+] | S5-07 | Mountains | XL | S4-14, S4-08 | helper-rocks | LEFT: see the task |
+| [x] | S5-07 | Mountains | XL | S4-14, S4-08 | coordinator-night | done, commit fda56146: Mountains, entrances, springs and mined hollows approved and in; no snow caps. Weight b |
 | [x] | S5-08 | The docks (owner approves) | L | S5-06, S2-11 | coordinator | approved by the owner: "Approved: 5. Docks" |
 | [!+] | S5-09 | Sailing and fishing | M | S5-08 | helper-travel | LEFT: from the shore: dry feet, and the line goes out to the water (helper-fish) |
 | [x] | S5-10 | Caves and mines: rock from inside | XL | S4-14 | coordinator | done, commit ea89dcb5: Merged on 28 December as ea89dcb5 (one commit, so git does not show agent/underground a |

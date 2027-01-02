@@ -113,7 +113,7 @@ gate: -
 **Steps**
 1. The ground shader turns turf into leaf litter 35 and forest floor 36 by tree density (a channel of the kinds map), with roots near trunks.
 2. Pieces: `fallen logs`, boulders in three sizes (moss on the north side is allowed on rocks in woods, not on roofs), mushroom groups, root plates, ant hill, deer path, standing stone.
-3. Stones: rocks that can be mined show their ore glint and get smaller by the units left (`ResourceNodes.units_left`).
+3. (Out, 1 January 2027. The owner: "I don't want ore rocks. Remove this work". No ore rocks above ground.)
 4. Light patches: the crown's shadow moves over the floor by day (a scrolling noise in the sun's light where trees are dense).
 
 **Checks**
@@ -252,7 +252,7 @@ gate: -
 **Steps**
 1. Twelve plants, each with its own outline and one strong colour, 400 triangles, a faint glint so the player finds it. No grass within half a unit.
 2. Picked: a short pop and a bare patch, then regrowth.
-3. Ore kinds as veins in rock with metal glints by colour (copper, iron, silver, gold, mithril ...), units left visible.
+3. (Out, 1 January 2027: no ore rocks above ground, the owner's word.)
 
 **Checks**
 - Sheet of all plants and ores with names; a reviewer who has read `foraging.json` tells them apart.

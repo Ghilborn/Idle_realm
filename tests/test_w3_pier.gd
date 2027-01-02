@@ -61,6 +61,7 @@ func harbour() -> void:
 
 
 func all() -> void:
+	Pier3D._harbour = 0  # (the plain pier, which stands where the harbour's own pieces are switched off)
 	var g: WorldGenerator = WorldCache.shared(7, runner.get("_world_cfg"))
 	var world: WorldMap = runner.call("_make_world", g)
 	var piers: Array = g.town.piers()
@@ -82,3 +83,4 @@ func all() -> void:
 		_check(lamps.size() >= 1 and lamps.all(func(l: Array) -> bool: return cells.has(l[0])), "lanterns: %s" % [lamps])
 		pier.free()
 	world.free()
+	Pier3D._harbour = -1

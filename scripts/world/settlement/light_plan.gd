@@ -296,11 +296,15 @@ static func settle(layout: SettlementLayout) -> Dictionary:
 			if l.stand == l.cell:  # (no green near: a lamppost at the nearest corner of a house)
 				var least := 100.0
 				for c: Vector2i in walls:
-					if Vector2(c).distance_to(Vector2(l.cell)) < least:
+					if not walls[c][2] and Vector2(c).distance_to(Vector2(l.cell)) < least:
 						least = Vector2(c).distance_to(Vector2(l.cell))
 						l.merge({"stand": c, "out": walls[c][0], "along": walls[c][1]}, true)
 	for c: Vector2i in more:
-		if not liked.has(c):
+		if not liked.has(c) and walls.has(c) and walls[c][2]:  # (at a plot that is still for sale there is no wall yet: a brazier on the nearest green)
+			var green := _beside(layout, c, shut_or_hidden)
+			if green != c and lights.all(func(l: Dictionary) -> bool: return Vector2i(l.get("stand", l.cell)) != green):
+				lights.append({"cell": green, "rank": 2, "what": "brazier", "b": -1})
+		elif not liked.has(c):
 			lights.append({"cell": c, "rank": 2, "what": "wall" if walls.has(c) else _piece(dice.randf()), "b": -1})
 			if walls.has(c):
 				lights[-1].merge({"out": walls[c][0], "along": walls[c][1]})
@@ -370,16 +374,18 @@ static func hidden(layout: SettlementLayout) -> Dictionary:
 
 
 ## The cells at the corners of the two walls of each house that the camera sees, where a street lamp can stand (the owner's rule: at a
-## kerb or the corner of a house, never before a window): cell -> [the way out of the wall, the way to the corner].
+## kerb or the corner of a house, never before a window): cell -> [the way out of the wall, the way to the corner, whether
+## it is a plot for sale, where no wall stands yet].
 static func _fronts(layout: SettlementLayout, shut: Dictionary) -> Dictionary:
 	var out := {}
 	for b in layout.buildings:
 		var parts := BuildingShape.parts_of(b)
+		var bare: bool = b.type == "plot_for_sale"
 		for part in parts:
 			for x: int in [part.position.x, part.end.x - 1]:
-				out[Vector2i(x, part.end.y)] = [Vector2i(0, 1), Vector2i(-1 if x == part.position.x else 1, 0)]
+				out[Vector2i(x, part.end.y)] = [Vector2i(0, 1), Vector2i(-1 if x == part.position.x else 1, 0), bare]
 			for y: int in [part.position.y, part.end.y - 1]:
-				out[Vector2i(part.end.x, y)] = [Vector2i(1, 0), Vector2i(0, -1 if y == part.position.y else 1)]
+				out[Vector2i(part.end.x, y)] = [Vector2i(1, 0), Vector2i(0, -1 if y == part.position.y else 1), bare]
 	for c: Vector2i in out.keys():
 		if shut.has(c) or not layout.has(c) or layout.kind[layout.idx(c)] in [SettlementLayout.Kind.BUILDING, SettlementLayout.Kind.WALL, SettlementLayout.Kind.TOWER, SettlementLayout.Kind.WATER, SettlementLayout.Kind.ROCK]:
 			out.erase(c)

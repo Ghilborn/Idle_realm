@@ -39,6 +39,7 @@ class Fall:
 	var size := 1.0
 	var spring := false  # it comes out of a mountain
 	var info := {}
+	var _wings := []
 
 	## Across it (to the right as one looks at it) and down the river from its lip, in cells.
 	func side(p: Vector2) -> Vector2:
@@ -48,9 +49,35 @@ class Fall:
 	func turn() -> float:
 		return atan2(way.x, way.y)
 
+	## The rocks with which its cliff runs out into the hill on both sides, lower and lower, each a little further back: [piece, where (x, z of its own space,
+	## before its size), size, mirrored]. None with --fallhill=0.
+	func wings() -> Array:
+		if not LandBrooks.hugged():
+			return []
+		if _wings.is_empty():
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash(Vector2i(at.round())) + 31
+			var tall := clampf(float(info.high) / 3.0, 0.62, 1.35)
+			for hand: float in [-1.0, 1.0]:
+				var x := float(info.wide) * 0.5 - 0.55
+				var z := reach_at(hand) * (0.30 if spring else 0.42)
+				for k: Array in ([["mk_outcrop_a", 0.66, 1.5], ["mk_outcrop_a", 0.42, 1.25], ["mk_boulder_b", 1.15, 0.9], ["mk_boulder_c", 0.95, 0.0]] if spring else [["mk_outcrop_a", 0.52, 1.25], ["mk_outcrop_a", 0.34, 1.05], ["mk_boulder_a", 0.95, 0.85], ["mk_boulder_c", 0.85, 0.0]]):
+					var much: float = k[1] * tall * rng.randf_range(0.90, 1.12)
+					_wings.append([k[0], Vector2(hand * (x + rng.randf_range(-0.1, 0.1)), z + rng.randf_range(-0.12, 0.12)), much, rng.randf() < 0.5])
+					x += float(k[2]) * lerpf(1.0, tall, 0.7) * rng.randf_range(0.95, 1.15)
+					z -= (0.85 if spring else 0.42) * rng.randf_range(0.7, 1.3)
+		return _wings
+
+	## How far its rock comes forward at its end (hand: -1 left, 1 right).
+	func reach_at(hand: float) -> float:
+		return (float(info.reach[1]) + float(info.reach[2])) * 0.5 if hand < 0.0 else (float(info.reach[14]) + float(info.reach[13])) * 0.5
+
 	## Does its rock stand on this place?
 	func holds(p: Vector2) -> bool:
 		var s := side(p) / size
+		for w: Array in ([wings()[0], wings()[4]] if not wings().is_empty() else []):  # (the largest on each side; over the others one steps, or the way round the fall would be shut)
+			if ((s - (w[1] as Vector2)) / Vector2(2.1, 1.3) / float(w[2])).length() < 1.0:
+				return true
 		var x := (s.x / float(info.wide) + 0.5) * 16.0
 		if x < 0.4 or x >= 15.6 or s.y < (-3.2 if spring else -1.1):
 			return false
@@ -170,6 +197,16 @@ static func to_sea() -> bool:
 	return _sea == 1
 
 
+## Does the hill run into the cliffs of the falls? Approved by the owner on 1 January 2027 ("Waterfalls approved"); --fallhill=0 leaves it out.
+static var _hug := -1
+
+
+static func hugged() -> bool:
+	if _hug < 0:
+		_hug = int(not "--fallhill=0" in OS.get_cmdline_user_args())
+	return _hug == 1
+
+
 static func wanted() -> bool:
 	if on < 0:
 		on = int(not "--brooks=0" in OS.get_cmdline_user_args())
@@ -232,7 +269,16 @@ func carve(p: Vector2, h: float) -> float:
 				var s := b.falls[0].side(p)
 				var wide := lerpf(1.0, 11.0, smoothstep(3.4, 5.4, absf(s.x)))
 				var much := smoothstep(6.5, 4.5, absf(f.y - b.fall))
-				land = lerpf(land, lerpf(b.land[b.fall + 1], b.land[b.fall], smoothstep(-0.5, 0.5, (s.y + 0.42 * b.falls[0].size) / wide)), much)
+				var from := -0.42
+				if hugged():  # on both sides the hill comes forward round the rock: its end lies in the slope, and only its crest looks out of the grass
+					var it := b.falls[0]
+					var x := absf(s.x) / it.size
+					var end := float(it.info.wide) * 0.5
+					var out := smoothstep(float(it.info.half) + 1.0, end + 1.0, x)
+					var ahead := it.reach_at(signf(s.x))
+					from = lerpf(-0.42, 0.45 * ahead + 0.30 * sin(s.x * 0.9 + b.dice * 40.0), out)
+					wide = lerpf(lerpf(1.0, 2.0 + 2.0 * ahead, out), 11.0, smoothstep(end + 1.5, end + 5.0, x))
+				land = lerpf(land, lerpf(b.land[b.fall + 1], b.land[b.fall], smoothstep(-0.5, 0.5, (s.y - from * b.falls[0].size) / wide)), much)
 			h = lerpf(h, land, 1.0 - smoothstep(0.7, VALLEY, f.x))
 	return h
 

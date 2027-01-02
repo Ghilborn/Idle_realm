@@ -42,6 +42,8 @@ static func stones(f: LandBrooks.Fall, dice: float, first: Vector2, land: Callab
 	small.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rim := f.rim(0.8)
 	var many := [0, 0]
+	for w: Array in f.wings():
+		many[0] = _wing(large, rng, many[0], w, f, first, land)
 	for i in rim.size():
 		var p: Vector2 = rim[i][0]
 		var out: Vector2 = rim[i][1]
@@ -74,23 +76,41 @@ static func stones(f: LandBrooks.Fall, dice: float, first: Vector2, land: Callab
 	return both
 
 
+## One of the rocks with which the cliff runs out into the hill (LandBrooks.Fall.wings).
+static func _wing(st: SurfaceTool, rng: RandomNumberGenerator, from: int, w: Array, f: LandBrooks.Fall, first: Vector2, land: Callable) -> int:
+	var size: float = float(w[2]) * f.size
+	var p := f.at + f._turned((w[1] as Vector2) * f.size)
+	var mesh := Mountains3D.mesh_of(w[0] + (Mountains3D.MIRROR if w[3] else ""))
+	var turn := Basis(Vector3.UP, f.turn() + rng.randf_range(-0.22, 0.22)) * Basis.from_scale(Vector3(size, size * rng.randf_range(0.92, 1.1), size))
+	var box := mesh.get_aabb()
+	var low := INF  # the land before its foot, from one end to the other
+	for x: float in [-0.7, 0.0, 0.7]:
+		var q := turn * Vector3(box.position.x * 0.5 * -x + box.end.x * 0.5 * x, 0.0, box.end.z * 0.8)
+		low = minf(low, land.call(p + Vector2(q.x, q.z)))
+	return _put(st, from, mesh, turn, p, low - 0.10 * size, low, first)
+
+
 static func _boulder(st: SurfaceTool, rng: RandomNumberGenerator, from: int, p: Vector2, size: float, first: Vector2, land: Callable) -> int:
 	var mesh := Mountains3D.mesh_of("mk_boulder_" + "abcd"[rng.randi() % 4], size < 0.80)
 	var box := mesh.get_aabb()
-	var a := mesh.surface_get_arrays(0)
 	var turn := Basis(Vector3(rng.randf_range(-0.2, 0.2), 1.0, rng.randf_range(-0.2, 0.2)).normalized(), rng.randf_range(-1.0, 1.0) * Mountains3D.TURN) * Basis.from_scale(Vector3(rng.randf_range(0.8, 1.2), rng.randf_range(0.7, 1.1), rng.randf_range(0.8, 1.2)) * size)  # (their backs are open)
 	var low: float = land.call(p)
 	var front: float = land.call(p + LandBrooks.TO_VIEW * 0.6 * size)
 	if front > low + 0.22 * size:  # the land would hide all but its rim
 		return from
 	low = minf(low, front + 0.10 * size)  # (nobody looks under it)
-	var y := low - box.position.y * size - box.size.y * size * rng.randf_range(0.16, 0.32)
+	return _put(st, from, mesh, turn, p, low - box.position.y * size - box.size.y * size * rng.randf_range(0.16, 0.32), low, first)
+
+
+## A rock more in a mesh of many. y: how high its own ground lies; low: the land there.
+static func _put(st: SurfaceTool, from: int, mesh: Mesh, turn: Basis, p: Vector2, y: float, low: float, first: Vector2, kind := Color.BLACK) -> int:  # kind: g how much darker it is, b how mossy its top
+	var a := mesh.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 	for i in v.size():
 		var q := turn * v[i] + Vector3(p.x - first.x, y, p.y - first.y)
-		st.set_color(Color(clampf((q.y - low) / 4.0, 0.0, 1.0), 0.0, 0.0))
+		st.set_color(Color(clampf((q.y - low) / 4.0, 0.0, 1.0), kind.g, kind.b))
 		st.set_uv(uv[i])
 		st.set_normal((turn.inverse().transposed() * n[i]).normalized())
 		st.add_vertex(q)

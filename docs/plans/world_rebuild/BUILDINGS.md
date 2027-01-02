@@ -295,7 +295,21 @@ The heavy things: `blender -b --python tools/world3d/set_weight.py -- <id>`. A s
 - **Refused or replaced shapes stay out** (`RETIRED` in `tools/world3d/plans/draw.py`).
 - **The hero's houses (`home_*`)** have their light, stay shut (`waits` True) and have no row in `SETS.md`, until the owner comes back to that system.
 
-Left, and all of it in the hand-over's list: the last look (S6-108), the covered market of the desert (S5-32), the bigger wagon in the yards, simpler shadows at the end (S5-26).
+**The last look (S6-108) was on 1 January 2027**: every check of every lit building, the whole test suite, and two towns (worlds 7 and 9) walked by day and at night. No fault in a building's look. The only mend: the three brothels had a bedroom upstairs that the plan had walled up although its doorway is drawn; the plan is open now (`tests/test_w3_set_plans.gd` looks for shut rooms in every plan).
+
+Left, and it changes no approved building:
+
+- The farms at a city's edge still come from the kit and not from the approved farmhouses and barns: `SettlementLayout._farmstead` calls `_add_building` without choosing a set. It changes what one sees, so the owner looks at it first.
+- The pictures of the old stations (layers 11 to 20 of `models_in`): no building uses them any more, about 6 MB of download. Best taken out together with the last work on the textures.
+- The bigger wagon in the yards (S3-11).
+- Small faults of the hand-over, part 5: the black spot in the canvas of `st_tent`, dots in an oak's crown, the window of the bog hut, the lamp at 169,154 of world 7. In the swamp cave `bog_broken_cart` and `bog_skull_sludge` have no 3D piece.
+
+Left, and it waits for the owner's word:
+
+- **The same homes stand often**: of 19 town houses in world 7, 9 are `lane_house` and 8 `lane_tall`; in world 9 11 of 18 are `lane_tall`. The further shapes have a door to the south or east only, so a lot that faces north or west always gets one of the first ones. More variety means baking back sides, or other wall colours.
+- The desert towns (S5-36) and the desert's covered market (S5-32).
+- Simpler shadows at the end (S5-26), before and after first. Town views are at 125,000 to 150,000 triangles and up to 178 draws; the goal is 180,000 and 120.
+- The hero's homes stay shut.
 
 What the last round taught:
 

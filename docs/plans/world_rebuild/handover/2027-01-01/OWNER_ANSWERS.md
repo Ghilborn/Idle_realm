@@ -68,3 +68,9 @@ Said on 25 and 26 December. They still hold.
 | 15:16 | "At 98% of the week stop, and bring plan, board, hand-over and this prompt up to date." | |
 | 15:19 | "Flat roofs", to: 1. gabled, like the trial; 2. "Flat roofs and domes: the homes you approved on December 30, pictured here, but with the older rooms" | S5-36: `parked/desert_keeps_its_houses.patch`, not the other patch. One home and one shop first, in the game, outside and inside, by day and night |
 | 15:21 | "You can also enlist up to 4 agents to help you finish off this rebuild." | Four helpers, each on a machine of its own |
+| 15:25 | "Make sure both you and all helpers follow the 0 token timer rules for all rendering of 3D modeling work." | One silent wait of 15 minutes, 30 for a batch, then one look |
+| 16:36 | "Waterfalls approved." (the hill beside the falls, version 4 of 4 and 5) | S4-07: in, `--fallhill=0` = off |
+| 16:38 | "Approve felled trees", then: show every other kind of tree being felled too | S4-02: version 3 is shown first |
+| 16:55 | On the desert home and shop, version 1: "Sloped clay tiles are fine. Also yes on making castle sandstone. It can just be rehued like the walls. For the rooms, i.e. that is not the new naked version", "Baked" | S5-36: baked rooms, version 2 is shown first |
+| 17:33 | "I don't want ore rocks. Remove this work" | S4-05 and S4-11: the ore rocks above ground are out of the plan. Not used, not made again |
+| 17:41 | "Approve the boat" (the hero's boat, version 1) | S5-09: in, `--boat3d=0` and `--fishing3d=0` = off |

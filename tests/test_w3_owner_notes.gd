@@ -53,7 +53,10 @@ func walls() -> void:
 			_one(b, f, "%s %d of world %d" % [b.type, b.sid, s], sum)
 	BuildingShape.set_layout_version(was)
 	print("    ", sum)
-	_check(sum.homes >= 15 and sum.open * 4 <= sum.homes, "%d of %d homes have no walls round the bed" % [sum.open, sum.homes])
+	# (From layout 9 on the homes of both cities are finished houses, whose rooms come from their own plans: tests/test_w3_set_plans.gd looks at those. The count holds
+	# again wherever homes are still made in the game.)
+	_check(sum.stores > 0 and sum.smithies > 0, "no store or no smithy to look at")
+	_check(sum.open * 4 <= sum.homes, "%d of %d homes have no walls round the bed" % [sum.open, sum.homes])
 	_check(sum.rows >= sum.stores, "a store without three tables in a row")
 	_check(sum.ends * 10 >= sum.stores * 8, "%d of %d counters run up to a wall with one end" % [sum.ends, sum.stores])
 	_check(sum.swords == sum.smithies * 2, "a smithy does not show its arms")

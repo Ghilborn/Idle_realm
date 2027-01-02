@@ -36,6 +36,7 @@ varying flat float tall;
 varying float night;
 varying float open_;
 varying float over;
+varying vec2 own_look;  // of many stones in one mesh: how much darker one is, how mossy its top
 varying flat float sandy;  // 1 = in the desert
 
 uniform vec4 stone_hue = vec4(0.0);  // the hue the desert cities give to grey stone, and how much of its own goes (DesertCity)
@@ -52,6 +53,7 @@ void vertex() {
 	ay = normalize(MODEL_MATRIX[1].xyz);
 	az = normalize(MODEL_MATRIX[2].xyz);
 	over = COLOR.r * 4.0;
+	own_look = COLOR.gb * own_foot;
 	foot = INSTANCE_CUSTOM.x;
 	dice = INSTANCE_CUSTOM.y;
 	tall = INSTANCE_CUSTOM.z;
@@ -100,6 +102,8 @@ void fragment() {
 	alb *= 0.90 + 0.20 * fract(dice * 7.3);  // (each piece its own tone, a little)
 	alb *= mix(vec3(1.03, 1.0, 0.96), vec3(0.98, 1.0, 1.02), fract(dice * 3.7));
 	alb *= mix(0.70, 1.0, smoothstep(-0.05, 0.36, high / tall));  // darker towards the foot
+	float turf = own_look.y * smoothstep(0.45, 0.85, bn.y + (g.z - 0.5) * 0.9 + (c.a - 0.3) * 0.5);
+	alb = mix(alb * (1.0 - own_look.x), vec3(0.050, 0.085, 0.018) * (0.45 + 1.3 * g.z), 0.75 * turf);
 	alb = sandstone(alb, sandy, at.y, dice);
 	float damp = (1.0 - sandy) * smoothstep(0.24, 0.0, high + (g.z - 0.5) * 0.4);
 	alb = mix(alb, vec3(0.045, 0.055, 0.020), 0.6 * damp);

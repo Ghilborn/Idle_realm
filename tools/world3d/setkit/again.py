@@ -598,6 +598,7 @@ class House:
                     u = min(q, b)
                 if u < b - .05:
                     run_('x' if ax == 'w' else ax, at, u, b, M.plaster.tinted(*tint))
+            ways = set()
             for i, (ax, line, a, b, door, tn) in enumerate(walls):
                 at = line + .62
                 u0, u1, _, p1, fill = g._span(walls, i, .62)
@@ -606,7 +607,9 @@ class House:
                     run_(q, t, v0, v1 - .08, M.plaster.tinted(*tn))
                 for u in range(a, b + 1):
                     z, x = (line, u) if ax == 'z' else (u, line)
-                    solid[z][x] = '.' if u == door else '#'
+                    solid[z][x] = '.' if u == door or (x, z) in ways else '#'
+                    if u == door:
+                        ways.add((x, z))  # (the next piece of the same line begins on this cell: dance_hall)
                 if door is not None:
                     S.room_door((door, line) if ax == 'z' else (line, door), (door, line + 1) if ax == 'z' else (line + 1, door), floor=1)
             # the cut outer wall

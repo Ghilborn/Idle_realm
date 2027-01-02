@@ -205,7 +205,7 @@ def check(sid):
 
 
 def main():
-    ids = IDS or ([f[:-5] for f in sorted(os.listdir(os.path.join(ROOT, 'data', 'world3d', 'sets'))) if f.endswith('.json')] if 'all' in OPT else [])
+    ids = IDS or ([f[:-5] for f in sorted(os.listdir(os.path.join(ROOT, 'data', 'world3d', 'sets'))) if f.endswith('.json') and os.path.isfile(os.path.join(ROOT, 'assets', 'world3d', 'sets', f[:-5], f[:-5] + '_front.glb'))] if 'all' in OPT else [])  # (the drawn plans of 30 December have no model)
     if not ids:
         sys.exit(__doc__)
     fails = 0

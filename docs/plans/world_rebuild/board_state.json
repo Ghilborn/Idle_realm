@@ -4212,6 +4212,17 @@
    ]
   ]
  },
+ "S5-39": {
+  "state": "claimed",
+  "by": "helper-finds",
+  "since": "2027-01-02 06:09",
+  "log": [
+   [
+    "2027-01-02 06:09",
+    "claimed by helper-finds"
+   ]
+  ]
+ },
  "S6-001": {
   "state": "done",
   "by": "buildings",

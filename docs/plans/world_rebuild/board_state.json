@@ -3262,6 +3262,10 @@
    [
     "2027-01-01 23:35",
     "helper-woods: felled trees v2 (tips over in 1.2 s, stump, chips, dust, young tree grows back) is a sample and waits for the owner; young, old and autumn trees in work. Nothing of it is on GitHub."
+   ],
+   [
+    "2027-01-02 01:05",
+    "Felled trees v2 approved, patch parked/S4-02/felled_trees_v2.patch tested. v3 (palms, Joshua trees, swamp trees and mushrooms fall too) shown, waits for the owner; tree ages next."
    ]
   ],
   "part": {
@@ -3431,7 +3435,7 @@
   }
  },
  "S4-11": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-rocks",
   "since": "2027-01-01 23:20",
   "log": [
@@ -3442,6 +3446,14 @@
    [
     "2027-01-01 23:20",
     "claimed by helper-rocks"
+   ],
+   [
+    "2027-01-02 00:31",
+    "BLOCKED: sample v3 waits for the owner (pictures and film sent)"
+   ],
+   [
+    "2027-01-02 00:35",
+    "REFUSED by the owner (2 January): \"I don't want ore rocks. Remove this work\". All of it is out, nothing of it reached GitHub; mining above ground stays as it was. Never make it again."
    ]
   ],
   "part": {
@@ -3552,9 +3564,9 @@
   ]
  },
  "S5-07": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-rocks",
+  "since": "2027-01-02 00:31",
   "log": [
    [
     "2026-12-30 22:10",
@@ -3563,6 +3575,10 @@
    [
     "2027-01-01 07:52",
     "a part is approved and in, commit 7e6a024b: \"All mountains should be v6, with mountains in desert being same but sandstone hue\". LEFT: the hollow a mined rock leaves; weight beside a mine (263,511 triangles without any mountain). NO snow caps (owner, 31 December: \"No snow\"). In: mountains, entrances of caves and mines, springs out of mountains"
+   ],
+   [
+    "2027-01-02 00:31",
+    "claimed by helper-rocks, ahead of its turn; the owner: \"You can also enlist up to 4 agents to help you finish off this rebuild.\""
    ]
   ],
   "part": {
@@ -3591,7 +3607,7 @@
   ]
  },
  "S5-09": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-travel",
   "since": "2027-01-01 22:23",
   "log": [
@@ -3602,6 +3618,10 @@
    [
     "2027-01-01 22:23",
     "claimed by helper-travel"
+   ],
+   [
+    "2027-01-02 00:38",
+    "BLOCKED: sample v1 of the boat waits for the owner"
    ]
   ],
   "part": {
@@ -3897,9 +3917,9 @@
   ]
  },
  "S5-32": {
-  "state": "open",
-  "by": "",
-  "since": "",
+  "state": "claimed",
+  "by": "helper-desert",
+  "since": "2027-01-01 23:47",
   "log": [
    [
     "2026-12-30 22:14",
@@ -3908,6 +3928,10 @@
    [
     "2027-01-01 07:52",
     "given back: only the covered market is wanted (owner, 31 December: \"Just include covered markets for next agent.\"); no desert tavern, no desert temple. Free for the next agent"
+   ],
+   [
+    "2027-01-01 23:47",
+    "claimed by helper-desert"
    ]
   ]
  },
@@ -3942,7 +3966,7 @@
   ]
  },
  "S5-36": {
-  "state": "claimed",
+  "state": "blocked",
   "by": "helper-desert",
   "since": "2027-01-01 22:23",
   "log": [
@@ -3957,6 +3981,14 @@
    [
     "2027-01-01 22:23",
     "claimed by helper-desert, ahead of its turn; the owner: \"Flat roofs (1 January); 31 December: Yes bring them back\""
+   ],
+   [
+    "2027-01-01 23:47",
+    "BLOCKED: sample v1 waits for the owner"
+   ],
+   [
+    "2027-01-02 01:03",
+    "Version 2 parked: the approved desert house as a shell round the finished house, baked rooms untouched (54 of 61 buildings), castle rehued to sandstone. Patch, test and README in parked/S5-36; waits for the owner."
    ]
   ],
   "part": {

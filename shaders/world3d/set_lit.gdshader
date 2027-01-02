@@ -20,6 +20,7 @@ global uniform vec4 w3_hero;       // the hero's feet (world x, y, z), w > 0 whe
 global uniform float w3_rain;      // weather wetness outdoors (0 = dry, 1 = soaked)
 global uniform vec4 w3_wind;       // wind direction, strength, gustiness (Weather3D)
 
+uniform float sail = 0.0;          // 1 = the hero's boat under way (Boat3D): the cloth of its sail breathes in the wind
 uniform float sign_sway = 0.0;     // 1.0 on hanging shop signs so they swing rigidly from their top bar in w3_wind
 
 uniform sampler2DArray lib_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -100,6 +101,18 @@ void vertex() {
 			float ca = cos(ang);
 			vec3 w_dir_loc = normalize((inverse(MODEL_MATRIX) * vec4(w3_wind.x, 0.0, w3_wind.y, 0.0)).xyz + vec3(1e-4, 0.0, 0.0));
 			v_loc += vec3(w_dir_loc.x * sa * hang, (1.0 - ca) * hang, w_dir_loc.z * sa * hang);
+			VERTEX = v_loc;
+		}
+	}
+	if (sail > 0.0) {  // (where the cloth hangs on ha_cog: tools/world3d/fine/boats.py)
+		vec3 r = v_loc - vec3(0.396, 5.65, -0.065);
+		float f = dot(r.xz, vec2(0.9135, -0.4067));
+		float a = dot(r.xz, vec2(-0.4067, -0.9135)) / 1.62;
+		float b = (-0.055 - r.y) / 2.95;
+		if (f > 0.02 && f < 0.95 && b > 0.01 && b < 1.05 && abs(a) < 1.02) {
+			float blow = 0.085 * sin(TIME * 1.25) + 0.050 * sin(TIME * 2.9 + a * 2.5 - b * 3.5) + 0.022 * sin(TIME * 6.1 + a * 7.0 + b * 4.0);
+			float full = sin(min(b, 1.0) * 2.5) * (1.0 - a * a) * (0.6 + 0.4 * sail) * blow;
+			v_loc.xz += vec2(0.9135, -0.4067) * full;
 			VERTEX = v_loc;
 		}
 	}

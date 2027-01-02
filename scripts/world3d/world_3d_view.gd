@@ -35,7 +35,9 @@ const LAYERS := [
 	["PoiLayer", "res://scripts/world3d/poi_layer.gd"],
 	["PieceLayer", "res://scripts/world3d/piece_layer.gd"],
 	["ForageLayer", "res://scripts/world3d/forage_layer.gd"],
+	["Boat3D", "res://scripts/world3d/boat_3d.gd"],  # (before the bodies: the hero stands on it)
 	["ActorLayer", "res://scripts/world3d/actor_layer.gd"],
+	["Fishing3D", "res://scripts/world3d/fishing_3d.gd"],  # (after the bodies: the line hangs from his rod; before the water that it stirs)
 	["HeroFx", "res://scripts/world3d/hero_fx.gd"],  # (after the bodies: it looks at his feet)
 	["WakeLayer", "res://scripts/world3d/wake_layer.gd"],
 	["AmbientLife", "res://scripts/world3d/ambient_life.gd"],

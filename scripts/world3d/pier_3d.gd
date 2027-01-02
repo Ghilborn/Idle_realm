@@ -28,6 +28,8 @@ static var _dark: Material
 var boards := 0  # cells with a deck
 var _boats: Array[Node3D] = []
 var _low: Array[float] = []
+var _berths: Array = []
+var _lines := {}  # of a boat: [MultiMesh, number in it, its place]
 var _t := 0.0
 
 
@@ -78,8 +80,27 @@ static func lamps(world: WorldMap, pier: Dictionary) -> Array:
 	return out
 
 
+## Which of its boats lies in the berth `rect`, or -1.
+func berth_of(rect: Rect2i) -> int:
+	for i in _berths.size():
+		if (_berths[i].rect as Rect2i) == rect and i < _boats.size():
+			return i
+	return -1
+
+
+## The hero takes a boat out (Boat3D), or brings it back, lying as he left it; its two lines go with it.
+func cast_off(i: int, away: bool, yaw := NAN) -> void:
+	_boats[i].visible = not away
+	if not away and not is_nan(yaw):
+		_boats[i].rotation.y = yaw
+	for l: Array in _lines.get(i, []):
+		(l[0] as MultiMesh).set_instance_transform(l[1], Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -9, 0)) if away else l[2])
+
+
 func make(world: WorldMap, pier: Dictionary) -> void:
 	name = "Pier"
+	_berths = pier.berths
+	add_to_group("piers_3d")
 	var gen := world.generator
 	var start: Vector2i = pier.start
 	var cells := cells_of(pier)
@@ -223,6 +244,7 @@ func _make_harbour(world: WorldMap, pier: Dictionary, cells: Dictionary) -> void
 			var x := (q - a) / 1.8
 			var z := x.cross(Vector3.UP).normalized() * 0.8
 			put.call("ha_pier_rope", Transform3D(Basis(x, Vector3.UP, z), (a + q) * 0.5 - Vector3(0, 0.555, 0)))
+			_lines[i] = _lines.get(i, []) + [[null, places["ha_pier_rope"].size() - 1, places["ha_pier_rope"].back()]]
 	var n := 0
 	for c: Vector2i in cells:  # what stands in the corners
 		var open := SIDES.filter(func(d: Vector2i) -> bool: return sides.has([c, d]))
@@ -242,6 +264,10 @@ func _make_harbour(world: WorldMap, pier: Dictionary, cells: Dictionary) -> void
 		mm.instance_count = places[id].size()
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, places[id][i])
+		if id == "ha_pier_rope":
+			for list: Array in _lines.values():
+				for l: Array in list:
+					l[0] = mm
 		var it := MultiMeshInstance3D.new()
 		it.name = id
 		it.multimesh = mm

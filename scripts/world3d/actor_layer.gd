@@ -288,6 +288,8 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		a.horse.play("walk" if (n as Animal).going else "stand")
 	if n == hero and CombatFx.hero_leaves() != Vector3.INF:
 		p = CombatFx.hero_leaves()
+	if n == hero and Boat3D.aboard != null:
+		p = Boat3D.aboard.seat(a, p, delta)
 	a.place = p
 	a.house = _house(n, a, delta)
 	a.step(delta)
@@ -297,10 +299,10 @@ func _follow(n: Node2D, a: Actor3D, delta: float) -> void:
 		CombatFx.light_up(a.body, CombatFx.hero_light())
 	if n == hero and a.body != null:  # (his line hangs from the end of this rod: FishingLine)
 		var end := a.body.rod_end() if a.horse == null else Vector3.INF
-		var off := end - a.global_position + Iso3D.across(_ashore)
+		var off := end - a.global_position + Iso3D.across(_ashore) + (Boat3D.aboard.moved if Boat3D.aboard != null else Vector3.ZERO)
 		hero.rod_at = Vector2((off.x - off.z) * 32.0, (off.x + off.z) * 16.0 - off.y * Iso3D.PX_UP) if end != Vector3.INF else Vector2.INF
 	if n is Walker and a.card == null and a.horse == null and a._shadow != null:
-		a.lie_on(still[4] if not still.is_empty() else view.lean_at(n as Walker, p))
+		a.lie_on(Boat3D.aboard.lean() if n == hero and Boat3D.aboard != null else still[4] if not still.is_empty() else view.lean_at(n as Walker, p))
 	if n is Walker and a.body != null and a.horse == null:
 		_step_by_pace(a, p, (n as Walker).state == Walker.State.WALKING, delta)
 
@@ -376,10 +378,11 @@ func _spell_pose(a: Actor3D, delta: float) -> void:
 
 
 func _dress_hero(a: Actor3D) -> void:
-	var look := [hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool]
+	var tool := Boat3D.holds(hero)
+	var look := [hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, tool]
 	if look != _dressed:
 		_dressed = look.duplicate(true)
-		a.dress(hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, hero._held_tool)
+		a.dress(hero.female, hero.equipment, hero.hair_style, hero.skin_color, hero.hair_color, tool)
 	a.ride(hero.horse if hero.is_mounted() else {})
 	a.lying = hero._abed
 	a.facing = hero._facing

@@ -295,7 +295,7 @@ gate: -
 
 **Owner's answers, 27 December, evening:** Desert mountains are the same rocks in sandstone colours. The entrances of mines and caves were built new in the rock of the mountains and approved (28 December, `handover/underground/HANDOVER.md`, S5-11).
 
-**Built ahead of its turn (27 December):** version 6 is approved ("All mountains should be v6, with mountains in desert being same but sandstone hue"), stands everywhere and is on; `--mountains3d=0` leaves it out. `Mountains3D` sets rocks in three grids: crags, foot, and gaps (a rock wherever the bare slope would be seen). **No snow caps** (owner, 31 December: "No snow"). Open: the hollow a mined rock leaves, and the weight beside the mine (seed 4242, cell 736,58: 263,511 triangles without any mountain).
+**Built ahead of its turn (27 December):** version 6 is approved ("All mountains should be v6, with mountains in desert being same but sandstone hue"), stands everywhere and is on; `--mountains3d=0` leaves it out. `Mountains3D` sets rocks in three grids: crags, foot, and gaps (a rock wherever the bare slope would be seen). **No snow caps** (owner, 31 December: "No snow"). The hollow a mined rock leaves is in (`MinedHollows`, `--hollows=0` leaves it out; version 2, owner, 1 January: "Mined hollows approved as is"). Open: the weight beside the mine (seed 4242, cell 736,58: 263,511 triangles without any mountain).
 
 **Goal** Real massifs: cliffs, ledges, scree, snow, that open where the hero walks and mines.
 

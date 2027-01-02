@@ -59,7 +59,29 @@ void vertex() {
 	tall = INSTANCE_CUSTOM.z;
 	mirrored = mod(INSTANCE_CUSTOM.w, 2.0);
 	sandy = floor(INSTANCE_CUSTOM.w * 0.5) / 8.0;
+#ifdef CARD
+	sandy = UV.x;
+#endif
 }
+
+#ifdef HOLLOW
+// Hollows that were dug into the rock (MinedHollows): broken rock as the camera sees it (tools/world3d/pieces/hollow_sheet.py), since she never
+// turns. `hollow_at`: the foot of the face it was dug into, and its size; `hollow_is`: which picture, 1 or -1 (mirrored), how far before and behind
+// that place rock belongs to it. Where hollows meet, the deeper one shows.
+uniform int hollows = 0;
+uniform vec4 hollow_at[12];
+uniform vec4 hollow_is[12];
+uniform sampler2D dig_n : repeat_disable, filter_linear_mipmap;  // which way it looks (across, up), how much sky it sees, how deep it lies
+uniform sampler2D dig_c : repeat_disable, filter_linear_mipmap;  // root of its colour, how much of it shows
+const vec3 EYE_ = vec3(0.6123724, 0.5, 0.6123724);
+const float WIDE_ = 3.4;
+const float LOW_ = -1.45;
+const float DEEP_ = 2.2;
+
+vec2 in_picture(vec2 l, float which, float turn) {
+	return (vec2(mod(which, 3.0), floor(which / 3.0)) + clamp(vec2(0.5 + turn * l.x / WIDE_, 1.0 - (l.y - LOW_) / WIDE_), 0.003, 0.997)) / 3.0;
+}
+#endif
 
 void fragment() {
 	vec2 uv = UV;
@@ -98,16 +120,95 @@ void fragment() {
 	vec3 g = texture(grain, vec2(seen.x, -seen.y) * 0.2 + dice).xyz;
 	vec3 bn = normalize(wn + (RIGHT_ * (g.x * 2.0 - 1.0) + UP_ * (g.y * 2.0 - 1.0)) * 1.2 * (1.0 - 0.5 * c.a));
 	float high = mix(at.y - foot, over, own_foot);
+#ifdef HOLLOW
+	float sun_in = 1.0;
+	float lod = log2(max(length(dFdx(seen)), length(dFdy(seen))) * 113.0 + 1e-5);  // (asked for here: at the rim of a hollow its neighbours know nothing of it)
+	float dug = 0.0;  // how much of this point is broken stone
+	vec4 far_n = vec4(0.0);
+	vec2 far_l = vec2(0.0);
+	int far_i = -1;
+	for (int i = 0; i < hollows; i++) {
+		vec3 d = at - hollow_at[i].xyz;
+		vec2 l = vec2(dot(d, RIGHT_), dot(d, UP_)) / hollow_at[i].w;
+		float off = dot(d, EYE_);
+		if (abs(l.x) > WIDE_ * 0.5 || l.y < LOW_ || l.y > LOW_ + WIDE_) {
+			continue;
+		}
+#ifndef CARD
+		if (off > hollow_is[i].z || off < -hollow_is[i].w) {
+			continue;
+		}
+#endif
+		vec2 q = in_picture(l, hollow_is[i].x, hollow_is[i].y);
+		float shows = textureLod(dig_c, q, 0.0).a;
+#ifndef CARD
+		float way_in = 0.55 * mod(hollow_is[i].x, 3.0) - 0.05 - abs(l.x);  // what stood before the opening is gone, down to the ground
+		if (way_in + (g.z - 0.5) * 0.5 + 0.10 * sin(at.y * 23.0) > 0.0 && l.y < 0.06) {
+			discard;
+		}
+#endif
+		vec4 n4 = textureLod(dig_n, q, 0.0);
+		if (shows > 0.34 && (far_i < 0 || n4.a + shows * 0.02 > far_n.a + dug * 0.02)) {
+			far_i = i;
+			far_n = n4;
+			far_l = l;
+			dug = shows;
+		}
+	}
+#ifdef CARD
+	if (far_i < 0) {
+		discard;
+	}
+#endif
+	if (far_i >= 0) {
+		vec2 q = in_picture(far_l, hollow_is[far_i].x, hollow_is[far_i].y);
+		vec4 n4 = textureLod(dig_n, q, lod);
+		vec4 c4 = textureLod(dig_c, q, lod);
+		vec4 skin_c = c;
+		vec3 skin_wn = wn;
+		vec3 skin_bn = bn;
+		float skin_open = a.w;
+		float soft = smoothstep(0.34, 0.66, dug);
+		vec2 lean = (n4.xy * 2.0 - 1.0) * vec2(hollow_is[far_i].y, 1.0);
+		vec3 n = RIGHT_ * lean.x + UP_ * lean.y + EYE_ * sqrt(max(1.0 - dot(lean, lean), 0.0));
+		wn = normalize(n);
+		bn = normalize(n + (RIGHT_ * (g.x * 2.0 - 1.0) + UP_ * (g.y * 2.0 - 1.0)) * 0.45);
+		c = vec4(c4.rgb * c4.rgb * (0.66 + 0.50 * clamp(dot(bn, vec3(-0.45, 0.72, 0.53)), -0.4, 1.0)) * 1.45, 0.0);  // (in the shade, too, one face differs from the next)
+		a.w = pow(n4.b, 2.1) * 1.15;
+		g.z = mix(0.5, g.z, 0.5);
+		high = 1.0;
+#ifndef CARD
+		c = mix(skin_c, c, soft);
+		wn = mix(skin_wn, wn, soft);
+		bn = mix(skin_bn, bn, soft);
+		a.w = mix(skin_open * 0.8, a.w, soft);
+#endif
+		// does the sun come in? a few steps towards it over the picture
+		vec3 s = -w3_sun_dir;
+		vec3 way = vec3(dot(s, RIGHT_), dot(s, UP_), dot(s, EYE_));
+		for (int k = 1; k <= 7; k++) {
+			float t = 0.05 * float(k) * (1.0 + 0.22 * float(k));
+			vec2 m = far_l + way.xy * t;
+			vec2 mq = in_picture(m, hollow_is[far_i].x, hollow_is[far_i].y);
+			float other = mix(0.0, textureLod(dig_n, mq, 1.0).a, step(0.5, textureLod(dig_c, mq, 1.0).a));
+			sun_in = min(sun_in, smoothstep(0.10, 0.02, (n4.a - other) * DEEP_ - way.z * t));
+		}
+	}
+#endif
+	float stand = high / tall;
+#ifdef HOLLOW
+	stand = far_i >= 0 ? 1.0 : stand;
+#endif
 	vec3 alb = c.rgb * mix(0.25 + 1.5 * g.z, 1.0, 0.6 * c.a);
 	alb *= 0.90 + 0.20 * fract(dice * 7.3);  // (each piece its own tone, a little)
 	alb *= mix(vec3(1.03, 1.0, 0.96), vec3(0.98, 1.0, 1.02), fract(dice * 3.7));
-	alb *= mix(0.70, 1.0, smoothstep(-0.05, 0.36, high / tall));  // darker towards the foot
+	alb *= mix(0.70, 1.0, smoothstep(-0.05, 0.36, stand));  // darker towards the foot
 	float turf = own_look.y * smoothstep(0.45, 0.85, bn.y + (g.z - 0.5) * 0.9 + (c.a - 0.3) * 0.5);
 	alb = mix(alb * (1.0 - own_look.x), vec3(0.050, 0.085, 0.018) * (0.45 + 1.3 * g.z), 0.75 * turf);
 	alb = sandstone(alb, sandy, at.y, dice);
 	float damp = (1.0 - sandy) * smoothstep(0.24, 0.0, high + (g.z - 0.5) * 0.4);
 	alb = mix(alb, vec3(0.045, 0.055, 0.020), 0.6 * damp);
-	float ao = a.w * mix(0.62, 1.0, smoothstep(-0.05, 0.16, high / tall));
+	float ao = a.w * mix(0.62, 1.0, smoothstep(-0.05, 0.16, stand));
 	alb = mix(alb, vec3(0.26), grey);
 	alb *= block;
 	if (blocky) {
@@ -124,6 +225,15 @@ void fragment() {
 	lit += lamp;
 	night = dim;
 	open_ = smoothstep(0.02, 0.32, ao);
+#ifdef HOLLOW
+	open_ *= sun_in;
+	if (far_i >= 0) {  // (the rock that was here throws no shadow on what is broken; what stands further off does)
+		LIGHT_VERTEX = VERTEX - (VIEW_MATRIX * vec4(w3_sun_dir, 0.0)).xyz * 1.6;
+	}
+#ifdef CARD
+	ALPHA = smoothstep(0.34, 0.66, dug);
+#endif
+#endif
 	ALBEDO = alb;
 	ROUGHNESS = 0.86;
 	SPECULAR = 0.25;

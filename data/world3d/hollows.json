@@ -1,0 +1,15 @@
+{
+	"about": "The hollow a mined rock leaves in the mountain (scripts/world3d/mined_hollows.gd; --hollows=0: without). Units = cells. states: what share of the rock is out when it grows to its second and its third state; apart: so near to each other rocks are mined into one hollow; closes: seconds for each state when the rock has grown back; reach: so far before the digger a wall is looked for (further off the ground is broken open instead); least_rock: a lower rock is no wall; sizes: how large it may be, tried one after the other until all of outline ([across, up] on the face) lies on rock; budget: microseconds a frame for looking; front: so far it may be moved towards the camera when the rock reaches out there; pit: the size of one in the ground; over: units its spill is drawn nearer to the camera than the ground, so that grass does not grow through it; dust: the colour of what flies up when stone breaks out.",
+	"states": [0.45, 0.95],
+	"apart": 1.9,
+	"closes": 0.6,
+	"reach": 3.6,
+	"least_rock": 0.9,
+	"sizes": [1.0, 0.85, 0.7, 0.56],
+	"outline": [[-0.85, 0.3], [-0.45, 0.3], [0.0, 0.3], [0.45, 0.3], [0.85, 0.3], [-0.75, 0.8], [0.0, 0.8], [0.75, 0.8], [-0.45, 1.25], [0.0, 1.35], [0.45, 1.25]],
+	"budget": 1500,
+	"front": 0.5,
+	"pit": 0.85,
+	"over": 0.25,
+	"dust": [0.50, 0.47, 0.42]
+}

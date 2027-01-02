@@ -35,6 +35,8 @@ static var _stuff: ShaderMaterial
 static var _plain: ShaderMaterial
 static var _dark: ShaderMaterial  # what throws the shadows
 static var _needles: ShaderMaterial
+static var _cut: ShaderMaterial  # rocks that somebody has dug into (MinedHollows)
+static var _card: ShaderMaterial  # what fell out of it, on the ground
 static var _turned := {}  # name -> the mirrored mesh
 
 var _rock := {}  # cell -> bool
@@ -46,6 +48,9 @@ var _sites := {}  # [which grid, x, y] -> what stands there ({} = nothing)
 var _chunks := {}  # chunk -> Array of [piece, Transform3D, foot, dice, screen frame, its height, how much of it is desert (eighths)]
 var _many := {}  # piece -> MultiMeshInstance3D
 var _throws := {}  # piece -> MultiMeshInstance3D: its shadow, thrown by the far mesh
+var _cuts := {}  # piece -> MultiMeshInstance3D: those with a hollow in them
+var _hollows: MinedHollows
+var _spill: MeshInstance3D
 var _backs := {}  # chunk -> MeshInstance3D: the rock between the pieces
 var _wander := FastNoiseLite.new()
 var _seen := Vector3.INF
@@ -106,6 +111,13 @@ static func _measure(k: Dictionary, v: PackedVector3Array) -> void:
 func setup(the_view: World3DView) -> void:
 	super(the_view)
 	ready_noise()
+	if MinedHollows.wanted():
+		_hollows = MinedHollows.new(self)
+		stuff()
+		_spill = MeshInstance3D.new()
+		_spill.material_override = _card
+		_spill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_spill)
 
 
 func ready_noise() -> void:
@@ -124,6 +136,9 @@ static func stuff() -> ShaderMaterial:
 		_stuff.set_shader_parameter("stone_hue", DesertCity.hue())
 		_dark = _stuff.duplicate()
 		_dark.set_shader_parameter("inward", float(cfg().shadow_inward))
+		if MinedHollows.wanted():
+			_cut = _dug_stuff("#define HOLLOW")
+			_card = _dug_stuff("#define HOLLOW\n#define CARD")
 		_plain = Ground3D.make_material().duplicate()
 		_plain.shader = preload("res://shaders/world3d/mountain3d.gdshader")
 		_plain.set_shader_parameter("grain", load("res://assets/world3d/pieces/mo_grain.png"))
@@ -134,6 +149,16 @@ static func stuff() -> ShaderMaterial:
 		_needles.set_shader_parameter("dye", Vector3(c[0], c[1], c[2]))
 		_needles.set_shader_parameter("own", 1.0)
 	return _stuff
+
+
+static func _dug_stuff(what: String) -> ShaderMaterial:
+	var s := Shader.new()
+	s.code = _stuff.shader.code.replace("shader_type spatial;", "shader_type spatial;\n" + what)
+	var m: ShaderMaterial = _stuff.duplicate()
+	m.shader = s
+	m.set_shader_parameter("dig_n", load("res://assets/world3d/pieces/mh_dig_n.png"))
+	m.set_shader_parameter("dig_c", load("res://assets/world3d/pieces/mh_dig_c.png"))
+	return m
 
 
 static func plain_stuff() -> ShaderMaterial:
@@ -694,6 +719,8 @@ func is_ready(chunk: Vector2i) -> bool:
 func free_chunk(chunk: Vector2i) -> void:
 	if _chunks.erase(chunk):
 		_dirty = true
+		if _hollows != null:
+			_hollows.forget(chunk)
 	if _backs.has(chunk):
 		_backs[chunk].queue_free()
 		_backs.erase(chunk)
@@ -733,10 +760,15 @@ func shift(by: Vector3) -> void:
 	_dirty = true
 
 
-func step(_delta: float) -> void:
+func step(delta: float) -> void:
 	if not wanted() or view.rig == null or not view.rig.camera.is_inside_tree():
 		return
 	var cam := view.rig.camera
+	if _hollows != null:
+		_hollows.step(delta)
+		if _hollows.moved:
+			_dirty = true
+			_hollows.moved = false
 	if not _dirty and cam.position.distance_squared_to(_seen) < MOVE * MOVE:
 		return
 	_seen = cam.position
@@ -752,21 +784,28 @@ func step(_delta: float) -> void:
 	var fall := _fall()
 	var lists := {}
 	var dark := {}
+	var cut := {}
+	var dug := _hollows != null and not _hollows.all.is_empty()
+	if _spill != null:
+		_hollows.tell([_cut, _card], o, cam.position + o, _spill)
 	for key: Variant in _chunks:
 		if not _chunks[key] is Array:
 			continue
 		for e: Array in _chunks[key]:
 			var frame: Rect2 = e[4]
 			if picture.intersects(frame):
-				if not lists.has(e[0]):
-					lists[e[0]] = []
-				lists[e[0]].append(e)
+				var into := cut if dug and _hollows.cuts(e) else lists
+				if not into.has(e[0]):
+					into[e[0]] = []
+				into[e[0]].append(e)
 			if fall != Vector2.INF and float(e[5]) > LOW:
 				var reach := float(e[5]) * 0.8  # (what is higher falls on rock anyway)
 				if picture.intersects(frame.merge(Rect2(frame.position + fall * reach, frame.size))):
 					if not dark.has(e[0]):
 						dark[e[0]] = []
 					dark[e[0]].append(e)
+	if _hollows != null:
+		_show(cut, _cuts, false, false, o, _cut)
 	_show(lists, _many, false, cam.size > FAR_VIEW, o)
 	_show(dark, _throws, true, true, o)
 
@@ -779,7 +818,7 @@ func _fall() -> Vector2:
 	return ScreenSieve.on_screen(Vector3(way.x, 0.0, way.z) / maxf(-way.y, 0.2)) - ScreenSieve.on_screen(Vector3.UP)
 
 
-func _show(lists: Dictionary, into: Dictionary, shadow: bool, far: bool, o: Vector3) -> void:
+func _show(lists: Dictionary, into: Dictionary, shadow: bool, far: bool, o: Vector3, of: Material = null) -> void:
 	for id: String in into:
 		into[id].visible = lists.has(id)
 	for id: String in lists:
@@ -790,7 +829,7 @@ func _show(lists: Dictionary, into: Dictionary, shadow: bool, far: bool, o: Vect
 			mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 			mi.multimesh.use_custom_data = true
 			mi.multimesh.mesh = mesh_of(id, far)
-			mi.material_override = _needles if id == SPRUCE else (_dark if shadow else stuff())
+			mi.material_override = _needles if id == SPRUCE else (_dark if shadow else (of if of != null else stuff()))
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else \
 				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if shadow:
@@ -812,7 +851,7 @@ func _show(lists: Dictionary, into: Dictionary, shadow: bool, far: bool, o: Vect
 ## Pieces and triangles that are drawn now, their shadows too.
 func count() -> Vector2i:
 	var n := Vector2i.ZERO
-	for d: Dictionary in [_many, _throws]:
+	for d: Dictionary in [_many, _throws, _cuts]:
 		for mi: MultiMeshInstance3D in d.values():
 			if mi.visible:
 				n += Vector2i(mi.multimesh.instance_count, mi.multimesh.instance_count * (mi.multimesh.mesh as ArrayMesh).surface_get_array_index_len(0) / 3)
@@ -823,5 +862,7 @@ func finish() -> void:
 	_stuff = null
 	_plain = null
 	_dark = null
+	_cut = null
+	_card = null
 	_needles = null
 	_turned.clear()

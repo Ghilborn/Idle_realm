@@ -31,6 +31,8 @@ class Lot:
 	var rect: Rect2i
 	var parts: Array[Rect2i] = []
 	var node: Node3D  # null while it is made
+	var coat := {}  # DesertShell: the house of the kit that stands there while the set is closed, {}: none
+	var shell: KitHouse
 	var kind := ""  # set, kit, block
 	var eave := 2.4
 	var slope := 0.7
@@ -97,8 +99,8 @@ func finish() -> void:
 	_warmed()
 	for h in houses:
 		_waits_no_more(h)
-		if h.node == null and h.kind == "kit":
-			KitHouse.problem_of(h.b)  # (waits for its thread)
+		if h.node == null and (h.kind == "kit" or not h.coat.is_empty()):
+			KitHouse.problem_of(h.b if h.kind == "kit" else h.coat)  # (waits for its thread)
 	KitHouse.forget()
 	ShadowBody.forget()
 	OneSkin.forget()
@@ -151,6 +153,10 @@ func add_item(item: Dictionary) -> Variant:
 		h.kind = "set"
 		SetLibrary.wait_for(id, SetLibrary.plan_of(_side(b)), 1)
 		h.waits = true
+		if DesertShell.wears(b):
+			h.coat = DesertShell.coat(b)
+			SetLibrary.ask(KitHouse.own_arrays(h.coat))
+			KitHouse.request(h.coat)
 	elif b.has("door") and (b.get("placeholder", false) or b.get("kit_house", false)):
 		h.kind = "kit"
 		SetLibrary.ask(KitHouse.own_arrays(b))
@@ -184,8 +190,10 @@ func _free(h: Lot) -> void:
 	if h.node != null:
 		_others_for += 1
 		h.node.queue_free()
-	elif h.kind == "kit":
-		KitHouse.problem_of(h.b)
+		if h.shell != null:
+			h.shell.queue_free()
+	elif h.kind == "kit" or not h.coat.is_empty():
+		KitHouse.problem_of(h.b if h.kind == "kit" else h.coat)
 	_waits_no_more(h)
 	if open_house == h:
 		open_house = null
@@ -236,6 +244,8 @@ func _put_up(budget: int) -> void:
 func _is_there(h: Lot) -> bool:
 	match h.kind:
 		"set":
+			if not h.coat.is_empty() and not (KitHouse.ready(h.coat) and SetLibrary.came(KitHouse.own_arrays(h.coat))):
+				return false
 			return SetLibrary.ready(String(h.b.set), SetLibrary.plan_of(_side(h.b)))
 		"kit":
 			return KitHouse.ready(h.b) and SetLibrary.came(KitHouse.own_arrays(h.b))
@@ -254,10 +264,14 @@ func _put(h: Lot) -> void:
 			s.setup(String(h.b.set), _side(h.b), h.rect.position, int(h.b.get("sid", 0)))
 			s.wear(String(h.b.get("skin", "")))
 			s.position.y = up + s.raised()
-			s.want_rim(h.b)
+			h.node = s
+			if not h.coat.is_empty() and KitHouse.problem_of(h.coat) == "":
+				_put_shell(h)
+				s.in_shell()
+			else:
+				s.want_rim(h.b)
 			if DesertCastle.hues(h.b):
 				s.in_sandstone()
-			h.node = s
 		"kit":
 			SetLibrary.hold(KitHouse.own_arrays(h.b))
 			var k := KitHouse.new()
@@ -274,14 +288,18 @@ func _put(h: Lot) -> void:
 	add_child(h.node)
 	_waits_no_more(h)
 	h.node.join(view.grid)
+	if h.shell != null:
+		add_child(h.shell)
+		h.shell.join(view.grid)
 	made += 1
 	_others_for += 1
 	var top := 0.0
-	for mi: MeshInstance3D in h.node._parts.values():
+	var outer := _outer(h)
+	for mi: MeshInstance3D in outer._parts.values():
 		if mi.mesh != null:
 			top = maxf(top, mi.mesh.get_aabb().end.y)
-	h.eave = h.node.eave()
-	if h.node is KitHouse and (h.node as KitHouse).flat():
+	h.eave = outer.eave()
+	if outer is KitHouse and (outer as KitHouse).flat():
 		top = minf(top, h.eave + 0.6)
 	h.slope = maxf(0.0, top - h.eave) / maxf(1.0, mini(h.parts[0].size.x, h.parts[0].size.y) * 0.5)
 	_looked = []
@@ -289,12 +307,30 @@ func _put(h: Lot) -> void:
 	_light(h, 100.0)
 
 
+## The house of the kit that hides a finished set as long as it is closed (DesertShell).
+func _put_shell(h: Lot) -> void:
+	SetLibrary.hold(KitHouse.own_arrays(h.coat))
+	var k := KitHouse.new()
+	k.shell = true
+	k.clock = view.clock
+	k.shadows = view.shadows
+	k.setup(h.coat)
+	k.by_itself = false
+	k.lamps = float(view.clock.now.lamps)
+	h.shell = k
+
+
+## What is seen of it from the street.
+func _outer(h: Lot) -> Node3D:
+	return h.shell if h.shell != null else h.node
+
+
 ## Which houses stand there. (Only those of the kit: a finished set can have an open yard.)
 func _know_covers() -> void:
 	if _covered == _others_for:
 		return
 	_covered = _others_for
-	var there := houses.filter(func(h: Lot) -> bool: return h.node != null and h.kind == "kit")
+	var there := houses.filter(func(h: Lot) -> bool: return h.node != null and (h.kind == "kit" or h.shell != null))
 	covers_for += 1
 	covers.clear()
 	for h: Lot in there:
@@ -307,7 +343,7 @@ func _know_covers() -> void:
 			if h.slope > 0.4:  # (a quarter of the way in from its edges any roof but a flat one has risen so far)
 				var d := minf(r.size.x, r.size.y) * 0.25
 				var q := r.grow(-d)
-				q.position += HouseShapes.shift(h.b)
+				q.position += HouseShapes.shift(h.b if h.shell == null else h.coat)
 				c.boxes.append(AABB(Vector3(q.position.x, h.node.position.y, q.position.y), Vector3(q.size.x, eave + minf(h.slope, 1.0) * d * 0.8, q.size.y)))
 		covers.append(c)
 	covers.append_array(_others)
@@ -328,8 +364,8 @@ func step(delta: float) -> void:
 		var half := Vector2(cam.size * 0.5 * seen.x / maxf(seen.y, 1.0), cam.size * 0.5) + Vector2(0.2, 0.2)
 		var picture := Rect2(ScreenSieve.on_screen(cam.position) - half, half * 2.0)
 		for h in houses:
-			if h.node is KitHouse:
-				(h.node as KitHouse).sift(picture)
+			if h.node != null and _outer(h) is KitHouse:
+				(_outer(h) as KitHouse).sift(picture)
 	_put_up(MAIN_USEC if delta > 0.0 else 40000)  # (nothing moves behind a loading screen)
 	for i in range(houses.size() - 1, -1, -1):
 		if houses[i].gone_at >= 0.0 and _far(houses[i]) > houses[i].gone_at + STAY:
@@ -353,17 +389,26 @@ func step(delta: float) -> void:
 		h.node.veil = h.veil
 		h.node.hole = h.hole
 		h.node.hero = at
+		if h.shell != null:
+			h.shell.veil = h.veil
+			h.shell.hole = h.hole
+			h.shell.hero = at
 		if h.kind != "block" and _far(h) < DOORS_TO:
 			var open_ := Door3D.share(h.b)
 			moves = moves or open_ != h.door
 			h.door = open_
 			h.node.swing(open_)
+			if h.shell != null:
+				h.shell.swing(open_)
 		_light(h, delta)
 		h.waited += delta
-		var seen_ := not (h.node is KitHouse) or (h.node as KitHouse).in_picture()
+		var seen_ := not (_outer(h) is KitHouse) or (_outer(h) as KitHouse).in_picture()
 		if moves or h == open_house or delta == 0.0 or h.waited > (STILL_STEP if seen_ else UNSEEN_STEP) or seen_ and h.node.busy():
 			h.node.lamps = float(view.clock.now.lamps)
 			h.node.step(h.waited)
+			if h.shell != null:
+				h.shell.lamps = h.node.lamps
+				h.shell.step(h.waited)
 			h.waited = 0.0
 
 
@@ -376,12 +421,16 @@ func _open_his(delta: float) -> void:
 	var level := int(Upstairs.locate(hero.cell).floor)
 	if now != open_house and open_house != null:
 		open_house.node.open("closed")
+		if open_house.shell != null:
+			open_house.shell.open("closed")
 		open_house = null
 	for h in houses:
 		if h.node != null and h != open_house and (h == now or _goes_in(h, here)):
 			h.node.prepare()
 	if now != null and (now.node.prepared() or delta == 0.0) and (now != open_house or level != _level):
 		now.node.open("up_in" if level > 0 else "in")
+		if now.shell != null:
+			now.shell.open(now.node.state)
 		open_house = now
 	_level = level
 	view.rig.room = open_house.rect if open_house != null else Rect2i()
@@ -479,8 +528,10 @@ func _stands_before(h: Lot, his: Lot, level: int) -> bool:
 func _light(h: Lot, delta: float) -> void:
 	h.node.strength.B = move_toward(float(h.node.strength.B), h.lamps, delta / DIM_S)
 	h.node.strength.A = move_toward(float(h.node.strength.A), h.fires, delta / DIM_S)
-	if h.node is KitHouse:
-		(h.node as KitHouse).awake = (h.node as KitHouse).awake.move_toward(h.awake, delta / DIM_S)
+	if h.shell != null:
+		h.shell.strength = h.node.strength
+	if _outer(h) is KitHouse:
+		(_outer(h) as KitHouse).awake = (_outer(h) as KitHouse).awake.move_toward(h.awake, delta / DIM_S)
 
 
 ## The windows of a household through the evening: at supper light downstairs and upstairs only a glow, or none; then up to bed, where a

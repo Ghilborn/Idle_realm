@@ -27,6 +27,7 @@ var dressing := ""
 var skin := ""  # another surface on walls and floors: "adobe"
 var veil := 0.0  # VEILED: it stands before the hero's room and is nearly gone
 var hero := Vector3.INF  # where he stands, while there is a hole
+var shelled := false  # closed, another house stands in its place (DesertShell)
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 
 var _rim: MeshInstance3D  # low walls and a floor that stay where the hole is (KitHouse.rim_made)
@@ -350,6 +351,21 @@ static func goal(part: String, in_state: String) -> float:
 	return 1.0 if off else 0.0
 
 
+func _goal(part: String) -> float:
+	return 1.0 if shelled and state == "closed" else goal(part, state)
+
+
+## Another house stands here while it is closed (DesertShell).
+func in_shell() -> void:
+	shelled = true
+	for n: String in _parts:
+		_gone[n] = _goal(n)
+		var m := DesertShell.material(id, plan, swap, n)
+		if m != null:
+			(_parts[n] as MeshInstance3D).material_override = m
+	step(0.0)
+
+
 ## Its grey stone takes the hue of sandstone (DesertCastle).
 func in_sandstone() -> void:
 	for n: String in _parts:
@@ -381,7 +397,7 @@ func swing(share: float) -> void:
 ## Still dissolving?
 func busy() -> bool:
 	for n: String in _parts:
-		if not is_equal_approx(_gone[n], goal(n, state)):
+		if not is_equal_approx(_gone[n], _goal(n)):
 			return true
 	return false
 
@@ -432,7 +448,7 @@ func step(delta: float) -> void:
 		fire[g] = _tone.get(g, Vector3.ZERO) * by_hour * float(strength[g]) * burning(g)
 	for n: String in _parts:
 		var mi: MeshInstance3D = _parts[n]
-		var to := goal(n, state)
+		var to := _goal(n)
 		if _gone[n] != to:
 			_wait[n] = maxf(0.0, _wait[n] - delta)
 			if _wait[n] <= 0.0:
@@ -455,7 +471,7 @@ func step(delta: float) -> void:
 			_grid.tint(s[0], (s[1] as Color) * (lamps * float(strength.B) * burning("B")))
 			_grid.burn(s[0], burning("B"))  # (behind glass strength and radius go alike)
 	for f: Array in _fx:
-		var on: bool = state == f[2]
+		var on: bool = state == f[2] and not (shelled and state == "closed")
 		var power := 1.0
 		if f[1] != "":
 			power = (fire[f[1]] as Vector3).length() / maxf((_tone.get(f[1], Vector3.ONE) as Vector3).length(), 0.001)
@@ -515,7 +531,7 @@ func walls() -> Array[Rect2]:
 ## Door and window light on the street: puts this set's spills and walls into the grid.
 func join(grid: LightGrid) -> void:
 	grid.set_walls(self, walls())
-	for s: Dictionary in value("spills"):
+	for s: Dictionary in ([] if shelled else value("spills")):
 		var p := spot(Vector3(s.at[0], s.at[1], s.at[2]))
 		var c := Color.html(String(s.colour)).srgb_to_linear() * float(s.power)
 		_spills.append([grid.add(Vector2(p.x, p.z), c, float(s.reach)), c])

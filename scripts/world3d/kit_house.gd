@@ -108,6 +108,7 @@ var _rooms: Made
 var _shut_for := 0.0
 var veil := 0.0  # SetNode.VEILED: it stands before the hero's room and is nearly gone
 var hero := Vector3.INF  # where he stands, while there is a hole
+var shell := false  # only the closed house: the rooms are those of a finished set that stands here too (DesertShell)
 var hole := 0.0  # 1: a soft hole round the hero, who is behind it (set_lit.gdshader)
 var _open_door := false
 var shadows: ShadowKeeper  # knows whose shadow is seen; null: all are drawn
@@ -2755,7 +2756,7 @@ func place() -> void:
 
 ## Makes the rooms ready on another thread; open() waits only if they are not.
 func prepare() -> void:
-	if problem == "" and _rooms == null:
+	if problem == "" and _rooms == null and not shell:
 		request(b, true)
 
 
@@ -2872,7 +2873,7 @@ func _cast() -> void:
 	if _dark.is_empty() or _cast_for == now:
 		return
 	_cast_for = now
-	var stand_in := _parts.has("whole") or shut and Quality3D.step < FULL_SHADE
+	var stand_in := (_parts.has("whole") or shut and Quality3D.step < FULL_SHADE) and not (shell and state != "closed")
 	for dark in _dark:
 		dark.visible = stand_in
 	for part: String in _parts:
@@ -3076,14 +3077,18 @@ static func goal(part: String, in_state: String) -> float:
 	return SetNode.goal(part, in_state)
 
 
+func _goal(part: String) -> float:
+	return 1.0 if shell and state != "closed" and part != DesertShapes.YARD else goal(part, state)
+
+
 func open(to: String) -> void:
 	if to == state or problem != "" or state == "in" and open_air(b):
 		return
-	if to != "closed":
+	if to != "closed" and not shell:
 		_bring_rooms()
 	state = to
 	_shut_for = 0.0
-	if _grid != null:
+	if _grid != null and not shell:
 		_grid.set_walls(self, walls())  # (the walls between the rooms of this floor)
 	for n: String in _parts:
 		_wait[n] = SetNode.ROW_AFTER * int(n.substr(5, 1)) if n.begins_with("roof_") else 0.0
@@ -3091,7 +3096,7 @@ func open(to: String) -> void:
 
 func busy() -> bool:
 	for n: String in _parts:
-		if not is_equal_approx(_gone[n], goal(n, state)):
+		if not is_equal_approx(_gone[n], _goal(n)):
 			return true
 	return false
 
@@ -3147,7 +3152,7 @@ func step(delta: float) -> void:
 	var day := _day()
 	var hidden := {"front_door": _open_door, "front_door_open": not _open_door, "front_shop": not trades(), "front_shop_shut": trades(), RIM: hole < 0.01 or state != "closed"}
 	for n: String in _parts:
-		var to := goal(n, state)
+		var to := _goal(n)
 		if _gone[n] != to:
 			_wait[n] = maxf(0.0, _wait[n] - delta)
 			if _wait[n] <= 0.0:
@@ -3280,7 +3285,8 @@ func join(grid: LightGrid) -> void:
 	_grid = grid
 	if problem != "":
 		return
-	grid.set_walls(self, walls())
+	if not shell:
+		grid.set_walls(self, walls())
 	var o := Vector2(position.x, position.z)
 	for s: Array in _skin.street:
 		var c := KitLight.CANDLE.srgb_to_linear() * float(s[1])

@@ -1793,7 +1793,7 @@ static func _k4_look(b: Dictionary, lk: Dictionary) -> void:
 	if style == "" or sheet(K4 + "walls4_" + style).is_empty():
 		return
 	var parts := BuildingShape.parts_of(b)
-	var flat_ok := not sheet(K4 + "roofs_flat_" + style).is_empty() and flat_fits(parts, K4 + "roofs_flat_" + style, flat_corners.has(style))
+	var flat_ok := not sheet(K4 + "roofs_flat_" + style).is_empty() and flat_fits(parts, K4 + "roofs_flat_" + style, flat_corners.has(style) or bool(b.get("any_corner", false)))
 	var share := float((kc.get("flat_chance", {}) as Dictionary).get(style, 0.0))
 	if desert:
 		share = float((DesertCity.cfg().flat as Dictionary).get(style, share))

@@ -34,6 +34,8 @@ static func book() -> Dictionary:
 
 ## A house of the kit, also when its rooms are a finished set. Not the hero's own homes: they are made one by one.
 static func wears(b: Dictionary) -> bool:
+	if DesertShell.wears(b):
+		return wears(DesertShell.coat(b))
 	if not wanted() or not b.has("door_front") or (HouseShapes.book().never as Array).any(func(s: String) -> bool: return String(b.type).begins_with(s)):
 		return false
 	if not bool(book().trades) and not _trade(b).is_empty():  # (homes only)
@@ -69,7 +71,8 @@ static func lay(town: SettlementTown) -> void:
 		if b.has("door_front"):
 			for c in SettlementLayout.way_to_door(b.door_front, b.door_front - b.door):
 				ways[c] = true
-	for b: Dictionary in town.buildings:
+	for own: Dictionary in town.buildings:
+		var b := DesertShell.coat(own) if DesertShell.wears(own) else own
 		var clay := wears(b) and not _wall(b).has("kinds")  # (goods stand on the ground: any wall will do)
 		if not clay and not (wears(b) and _trade(b).has("ware")):
 			continue
@@ -85,7 +88,7 @@ static func lay(town: SettlementTown) -> void:
 				has["ware"] = one
 		if has.is_empty():
 			continue
-		b["desert"] = has
+		own["desert"] = has
 		for one: Dictionary in has.values():
 			for c: Vector2i in one.cells + one.get("bare", []):
 				if town.planting != null and town.plant_at(c) != 0:

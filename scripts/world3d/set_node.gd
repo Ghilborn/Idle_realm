@@ -350,6 +350,14 @@ static func goal(part: String, in_state: String) -> float:
 	return 1.0 if off else 0.0
 
 
+## Its grey stone takes the hue of sandstone (DesertCastle).
+func in_sandstone() -> void:
+	for n: String in _parts:
+		var m := DesertCastle.stone(id, plan, swap, n)
+		if m != null:
+			(_parts[n] as MeshInstance3D).material_override = m
+
+
 func open(to: String) -> void:
 	if to == state:
 		return

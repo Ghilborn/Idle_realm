@@ -245,6 +245,8 @@ func _put(h: Lot) -> void:
 			s.wear(String(h.b.get("skin", "")))
 			s.position.y = up + s.raised()
 			s.want_rim(h.b)
+			if DesertCastle.hues(h.b):
+				s.in_sandstone()
 			h.node = s
 		"kit":
 			SetLibrary.hold(KitHouse.own_arrays(h.b))
